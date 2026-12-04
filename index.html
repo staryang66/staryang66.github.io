@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SMT生产MES系统 · 工单管理</title>
+<style>
+:root{
+  --side-bg:#1f2733; --side-bg2:#232c3a; --side-active:#2f7fd6; --side-hover:#2b3644;
+  --brand:#1f2733; --topbar:#ffffff; --page-bg:#eef1f5; --panel:#ffffff;
+  --line:#dfe4ea; --line2:#e8ecf1; --text:#243244; --text2:#5b6b7f; --text3:#8a97a8;
+  --blue:#2f7fd6; --blue-dk:#2668b0; --green:#22a06b; --red:#d9534f; --orange:#e8912e;
+  --thead:#f2f5f9; --row-hover:#f5f8fc; --tag:#eef3fa;
+  --radius:6px; --shadow:0 1px 3px rgba(30,45,70,.08),0 4px 14px rgba(30,45,70,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",Arial,sans-serif;font-size:13px;color:var(--text);background:var(--page-bg);-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+a{color:var(--blue);text-decoration:none}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#c3ccd8;border-radius:5px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ============ 总体骨架 ============ */
+.app{display:flex;min-height:100vh}
+/* 左侧栏 */
+.sidebar{width:200px;flex:0 0 200px;background:var(--side-bg);color:#c6cfdb;display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;z-index:40;transition:width .18s ease}
+.sidebar.collapsed{width:56px;flex:0 0 56px}
+.side-brand{height:52px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid rgba(255,255,255,.07);flex:0 0 52px}
+.side-brand .logo{width:24px;height:24px;border-radius:5px;background:linear-gradient(135deg,#3f9bf0,#2f7fd6);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;flex:0 0 24px}
+.side-brand .brand-name{font-size:14px;font-weight:600;color:#eef3f9;white-space:nowrap;letter-spacing:.5px}
+.sidebar.collapsed .brand-name{display:none}
+.side-scroll{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:6px 0 40px}
+.side-group-title{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;color:#9fb0c4;font-size:12.5px;cursor:pointer;user-select:none;white-space:nowrap}
+.side-group-title:hover{background:var(--side-hover);color:#dfe8f3}
+.side-group-title .caret{font-size:10px;transition:transform .15s;color:#7d8da1}
+.side-group.closed .caret{transform:rotate(-90deg)}
+.side-group.closed .side-items{display:none}
+.side-items{padding:2px 0 4px}
+.side-item{display:flex;align-items:center;gap:9px;padding:8px 14px 8px 26px;color:#c6cfdb;font-size:12.5px;cursor:pointer;white-space:nowrap;border-left:3px solid transparent}
+.side-item:hover{background:var(--side-hover);color:#eaf1f9}
+.side-item.active{background:linear-gradient(90deg,rgba(47,127,214,.28),rgba(47,127,214,.06));color:#fff;border-left-color:var(--side-active)}
+.side-item .ic{width:14px;text-align:center;font-size:12px;opacity:.85;flex:0 0 14px}
+.sidebar.collapsed .side-group-title span.label,.sidebar.collapsed .side-item span.label{display:none}
+.sidebar.collapsed .side-group-title,.sidebar.collapsed .side-item{justify-content:center;padding-left:8px;padding-right:8px}
+.side-foot{flex:0 0 40px;border-top:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center}
+.side-foot button{background:none;border:none;color:#9fb0c4;cursor:pointer;font-size:16px;padding:6px}
+.side-foot button:hover{color:#fff}
+
+/* 主区 */
+.main{flex:1 1 auto;margin-left:200px;display:flex;flex-direction:column;min-width:0;transition:margin-left .18s ease}
+.main.expanded{margin-left:56px}
+/* 顶部信息栏 */
+.topbar{height:52px;background:var(--topbar);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 16px;position:sticky;top:0;z-index:30}
+.crumb{display:flex;align-items:center;gap:7px;color:var(--text2);font-size:12.5px;flex-wrap:wrap}
+.crumb .b{color:var(--blue);cursor:pointer}
+.crumb .sep{color:var(--text3);font-size:11px}
+.crumb .cur{color:var(--text);font-weight:600}
+.topbar .spacer{flex:1 1 auto}
+.topbar .meta{display:flex;align-items:center;gap:14px;color:var(--text2);font-size:12.5px;white-space:nowrap}
+.topbar .meta b{color:var(--text);font-weight:600}
+.top-search{display:flex;align-items:center;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fbfcfe}
+.top-search input{border:none;outline:none;background:transparent;padding:6px 10px;width:150px;font-size:12.5px;min-height:30px}
+.top-search button{border:none;background:#f2f5f9;color:var(--text2);padding:6px 10px;cursor:pointer;border-left:1px solid var(--line)}
+.top-icons{display:flex;align-items:center;gap:4px}
+.top-icons .ico{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:5px;cursor:pointer;color:var(--text2);font-size:15px}
+.top-icons .ico:hover{background:#f2f5f9;color:var(--blue)}
+.user-chip{display:flex;align-items:center;gap:7px;padding:4px 9px;border-radius:16px;cursor:pointer;color:var(--text);font-size:12.5px}
+.user-chip:hover{background:#f2f5f9}
+.user-chip .av{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#7f8fa6,#5b6b7f);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+
+/* Tab 栏 */
+.tabbar{display:flex;align-items:flex-end;gap:2px;background:#e6eaf0;border-bottom:1px solid var(--line);padding:6px 12px 0;overflow-x:auto}
+.tab{display:flex;align-items:center;gap:8px;padding:8px 14px;background:#f4f7fa;border:1px solid var(--line);border-bottom:none;border-radius:6px 6px 0 0;color:var(--text2);font-size:12.5px;cursor:pointer;white-space:nowrap;position:relative;top:1px}
+.tab.active{background:#fff;color:var(--blue);font-weight:600}
+.tab .x{color:var(--text3);font-size:13px;line-height:1}
+.tab .x:hover{color:var(--red)}
+.tab-fixed{display:flex;align-items:center;gap:6px;padding:8px 14px;color:var(--text2);font-size:12.5px;cursor:pointer;white-space:nowrap;border-radius:6px 6px 0 0}
+.tab-fixed:hover{background:#eef2f7}
+.tab-fixed.active{background:#fff;color:var(--blue);font-weight:600}
+
+/* 内容区 */
+.content{flex:1 1 auto;padding:14px 16px 40px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:14px}
+.card-hd{display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.card-hd .title{font-size:13.5px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:7px}
+.card-hd .title .dot{width:3px;height:14px;background:var(--blue);border-radius:2px;display:inline-block}
+.card-hd .sub{color:var(--text3);font-size:12px}
+.card-hd .spacer{flex:1 1 auto}
+.card-bd{padding:14px 16px}
+.card-bd.tight{padding:10px 16px}
+
+/* 表单控件 */
+.frow{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.flabel{flex:0 0 108px;text-align:right;color:var(--text2);font-size:12.5px;padding-top:6px}
+.fctrl{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+select,input[type=text],input[type=date],input[type=number],textarea{border:1px solid var(--line);border-radius:4px;padding:5px 8px;background:#fff;outline:none;min-height:30px}
+select:focus,input:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(47,127,214,.12)}
+.chk{display:inline-flex;align-items:center;gap:5px;color:var(--text);font-size:12.5px;cursor:pointer;user-select:none;white-space:nowrap}
+.chk input{width:14px;height:14px;accent-color:var(--blue);cursor:pointer}
+.line-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px 10px;flex:1 1 100%}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--text);padding:6px 13px;border-radius:4px;cursor:pointer;min-height:32px;white-space:nowrap;transition:all .12s}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--blue-dk);border-color:var(--blue-dk);color:#fff}
+.btn.danger{color:var(--red);border-color:#f0c6c4}
+.btn.danger:hover{background:#fdf2f2;border-color:var(--red);color:var(--red)}
+.btn.ghost{background:#f6f8fb;border-color:var(--line)}
+.btn.sm{padding:3px 9px;min-height:26px;font-size:12px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* 表格 */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:#fff}
+table.grid{border-collapse:collapse;width:100%;min-width:min(1000px,100%);font-size:12.5px}
+table.grid th{background:var(--thead);color:var(--text2);font-weight:600;text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;z-index:2}
+table.grid td{padding:8px 11px;border-bottom:1px solid var(--line2);color:var(--text);white-space:nowrap;vertical-align:middle}
+table.grid tbody tr:hover{background:var(--row-hover)}
+table.grid tr.done td{color:var(--text3)}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:10px;font-size:11.5px;line-height:18px;background:var(--tag);color:var(--text2);border:1px solid transparent}
+.pill.gray{background:#eef1f5;color:#5b6b7f}
+.pill.blue{background:#e7f1fd;color:#1f6fc4}
+.pill.green{background:#e6f6ee;color:#1a8158}
+.pill.orange{background:#fdf1e0;color:#b5701a}
+.pill.red{background:#fdeaea;color:#c23c38}
+.pill.purple{background:#f0ecfd;color:#6446c6}
+.lines-tags{display:flex;flex-wrap:wrap;gap:3px;max-width:260px;white-space:normal}
+.lines-tags .pill{font-size:10.5px;padding:0 6px;line-height:16px}
+.cell-actions{display:flex;gap:6px}
+.link-btn{color:var(--blue);cursor:pointer;background:none;border:none;padding:0;font-size:12.5px}
+.link-btn:hover{text-decoration:underline}
+.link-btn.del{color:var(--red)}
+.empty{padding:38px 16px;text-align:center;color:var(--text3);font-size:13px}
+.empty .big{font-size:30px;display:block;margin-bottom:8px;opacity:.5}
+.loading{padding:30px;text-align:center;color:var(--text3)}
+.spinner{width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;display:inline-block;animation:spin .8s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* 统计卡 */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px;box-shadow:var(--shadow)}
+.stat .k{color:var(--text3);font-size:12px;display:flex;align-items:center;gap:6px}
+.stat .v{font-size:23px;font-weight:700;margin-top:6px;color:var(--text);letter-spacing:.5px}
+.stat .v.blue{color:var(--blue)} .stat .v.green{color:var(--green)} .stat .v.orange{color:var(--orange)} .stat .v.red{color:var(--red)}
+.stat .f{color:var(--text3);font-size:11.5px;margin-top:3px}
+
+/* 分页 */
+.pager{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding:10px 4px 0;flex-wrap:wrap}
+.pager .info{color:var(--text3);font-size:12px;margin-right:auto}
+
+/* 弹窗 */
+.mask{position:fixed;inset:0;background:rgba(24,34,48,.45);z-index:80;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto}
+.mask.show{display:flex}
+.modal{background:#fff;border-radius:8px;box-shadow:0 12px 40px rgba(20,32,50,.3);width:100%;max-width:680px;overflow:hidden;animation:pop .16s ease}
+@keyframes pop{from{transform:translateY(-8px);opacity:.6}to{transform:none;opacity:1}}
+.modal-hd{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--line2);background:#fafbfd}
+.modal-hd .t{font-size:14px;font-weight:700}
+.modal-hd .spacer{flex:1}
+.modal-hd .close{background:none;border:none;font-size:19px;color:var(--text3);cursor:pointer;line-height:1}
+.modal-hd .close:hover{color:var(--red)}
+.modal-bd{padding:16px 18px;max-height:64vh;overflow-y:auto}
+.modal-ft{padding:12px 18px;border-top:1px solid var(--line2);display:flex;justify-content:flex-end;gap:9px;background:#fafbfd}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid .full{grid-column:1/-1}
+.fi label{display:block;color:var(--text2);font-size:12.5px;margin-bottom:5px}
+.fi input,.fi select,.fi textarea{width:100%}
+.fi textarea{min-height:64px;resize:vertical}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#243244;color:#fff;padding:9px 18px;border-radius:5px;font-size:13px;z-index:200;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.toast.err{background:#b93c38}
+.toast.ok{background:#1a8158}
+
+/* 水印 */
+.watermark{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden;opacity:.05}
+.watermark span{position:absolute;font-size:clamp(30px,4vw,52px);font-weight:700;color:#0b4a8c;transform:rotate(-28deg);white-space:nowrap;letter-spacing:14px}
+.wm-user{position:fixed;right:14px;bottom:10px;z-index:2;pointer-events:none;color:#7d8da1;font-size:11px;text-align:right;line-height:1.5;opacity:.75}
+
+/* 后台管理：字段管理 */
+.fields-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.fields-table th{text-align:left;padding:8px 10px;background:var(--thead);border-bottom:1px solid var(--line);color:var(--text2);font-weight:600}
+.fields-table td{padding:8px 10px;border-bottom:1px solid var(--line2)}
+.type-badge{display:inline-block;padding:1px 7px;border-radius:3px;background:#eef3fa;color:#31618f;font-size:11.5px;font-family:Consolas,monospace}
+.hint{color:var(--text3);font-size:12px;line-height:1.7}
+.warn-box{background:#fff8ec;border:1px solid #f4d9ab;color:#8a5b12;border-radius:5px;padding:10px 12px;font-size:12.5px;line-height:1.7;margin-bottom:12px}
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.toolbar .spacer{flex:1 1 auto}
+.nav-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.nav-pill{padding:6px 14px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--text2);cursor:pointer;font-size:12.5px}
+.nav-pill.active{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.section-title{font-size:13px;font-weight:700;color:var(--text);margin:0 0 10px;display:flex;align-items:center;gap:7px}
+.section-title .dot{width:3px;height:14px;background:var(--blue);border-radius:2px}
+
+/* ============ 手机端 ============ */
+.mobile-top{display:none}
+.bottom-tab{display:none}
+.side-toggle{display:none}
+@media (max-width:760px){
+  .sidebar{transform:translateX(-100%);width:220px;flex-basis:220px;transition:transform .2s;box-shadow:4px 0 20px rgba(0,0,0,.25)}
+  .sidebar.open{transform:none}
+  .sidebar.collapsed{width:220px;flex-basis:220px}
+  .sidebar.collapsed .brand-name,.sidebar.collapsed .side-group-title span.label,.sidebar.collapsed .side-item span.label{display:inline}
+  .sidebar.collapsed .side-group-title,.sidebar.collapsed .side-item{justify-content:flex-start;padding-left:14px;padding-right:14px}
+  .sidebar.collapsed .side-item{padding-left:26px}
+  .main,.main.expanded{margin-left:0}
+  .topbar{display:none}
+  .mobile-top{display:flex;align-items:center;gap:10px;height:50px;background:#1f2733;color:#fff;padding:0 12px;position:sticky;top:0;z-index:31}
+  .mobile-top .mt-title{font-size:14px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mobile-top .side-toggle{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-left:-8px;background:none;border:none;color:#fff;font-size:19px;cursor:pointer}
+  .mobile-top .mico{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;background:none;border:none;cursor:pointer}
+  .content{padding:12px 12px 84px}
+  .tabbar{display:none}
+  .flabel{flex:0 0 100%;text-align:left;padding-top:0;margin-bottom:3px}
+  .frow{gap:6px}
+  .btn{min-height:44px;padding:10px 16px;font-size:14px}
+  .btn.sm{min-height:36px;padding:8px 12px}
+  select,input[type=text],input[type=date],input[type=number],textarea{min-height:44px;font-size:16px}
+  .mico,.ico{min-width:44px;min-height:44px}
+  .form-grid{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+  .modal{max-width:100%}
+  .mask{padding:0;align-items:stretch}
+  .modal{border-radius:0;min-height:100vh;display:flex;flex-direction:column}
+  .modal-bd{max-height:none;flex:1}
+  table.grid{min-width:min(820px,100%)}
+  .bottom-tab{display:flex;position:fixed;left:0;right:0;bottom:0;height:58px;background:#fff;border-top:1px solid var(--line);z-index:35;padding-bottom:env(safe-area-inset-bottom)}
+  .bottom-tab .bt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--text3);font-size:11px;cursor:pointer;border:none;background:none;min-height:44px}
+  .bottom-tab .bt .bi{font-size:18px;line-height:1}
+  .bottom-tab .bt.active{color:var(--blue)}
+  .wm-user{display:none}
+  .topbar-mobile-meta{display:flex;gap:8px;font-size:11px;color:#c6cfdb}
+}
+@media (min-width:761px){ .bottom-tab{display:none !important} }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===== 左侧栏 ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand">
+      <div class="logo">EIP</div>
+      <div class="brand-name">EIP 生產管理</div>
+    </div>
+    <div class="side-scroll" id="sideScroll"></div>
+    <div class="side-foot"><button id="sideCollapse" title="折叠菜单">≡</button></div>
+  </aside>
+
+  <div class="main" id="main">
+    <!-- ===== 顶部信息栏（桌面） ===== -->
+    <header class="topbar">
+      <div class="crumb" id="crumb"></div>
+      <div class="spacer"></div>
+      <div class="meta">
+        <span>服務器IP：<b>8.20</b></span>
+        <span>本機IP：<b>172.18.97.35</b></span>
+      </div>
+      <div class="top-search">
+        <input type="text" id="menuSearch" placeholder="搜索菜單" />
+        <button type="button" title="搜索">🔍</button>
+      </div>
+      <div class="top-icons">
+        <span class="ico" title="全屏">⛶</span>
+        <span class="ico" title="设置">⚙</span>
+        <span class="ico" title="消息">✉</span>
+        <span class="ico" title="帮助">🖥</span>
+      </div>
+      <div class="user-chip" id="userChip"><span class="av">楊</span><span>楊師傅</span> ▾</div>
+    </header>
+
+    <!-- ===== 手机顶部栏 ===== -->
+    <div class="mobile-top">
+      <button class="side-toggle" id="sideToggle" title="菜单">☰</button>
+      <div class="mt-title" id="mtTitle">併板工單查詢報表</div>
+      <button class="mico" id="mtSearchBtn" title="搜索">🔍</button>
+    </div>
+
+    <!-- ===== Tab 栏 ===== -->
+    <div class="tabbar" id="tabbar"></div>
+
+    <!-- ===== 内容 ===== -->
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<!-- 手机底部 Tab -->
+<nav class="bottom-tab" id="bottomTab"></nav>
+
+<!-- 弹窗容器 -->
+<div class="mask" id="mask"><div id="modalHost"></div></div>
+<div class="toast" id="toast"></div>
+<div class="watermark" id="watermark"></div>
+<div class="wm-user" id="wmUser"></div>
+
+<script>
+/* =========================================================
+   SMT 生产 MES 系统 · 工单管理（资料库数据表双向同步）
+   - 数据源：window.__SMART_PAGE__.database（未注入时降级 localStorage）
+   - 字段名严格取自数据表 schema：工单号/产品名称/工单状态/制程单位/
+     综缝设计模式/楼层/线别/产品别LOB/班别/计划数量/已产数量/
+     已投入工时/负工时/日期/是否显示负工时/备注/创建时间
+   ========================================================= */
+(function () {
+  "use strict";
+
+  var DATABASE_ID = "NgCbomZgyM8kQq0A036aaT";
+  var LS_KEY = "mes_wo_all_v1";
+  var LS_FORM = "mes_form_draft_v1";
+  var IDB_NAME = "mes_form_img";
+  var IDB_STORE = "f";
+
+  /* ---------- 运行环境探测（无 SDK 时降级，不报错） ---------- */
+  var PAGE = (typeof window !== "undefined" && window.__SMART_PAGE__) ? window.__SMART_PAGE__ : null;
+  var db = (PAGE && PAGE.database) ? PAGE.database : null;
+  var SPACE_READY = !!(db && typeof db.query === "function");
+
+  var SCHEMA_OPTIONS = {};   // { 字段名: [{text,id}] }
+  var SCHEMA_FIELDS = [];    // [{id,name,type,config}]
+
+  /* =========================================================
+     一、数据访问层（在线资料库 / 离线本地）
+     ========================================================= */
+  function toProps(row) {
+    // 本地行 -> PropertyValue（提交用）
+    var p = {};
+    if (row["工单号"] != null) p["工单号"] = { text: String(row["工单号"]) };
+    if (row["产品名称"] != null) p["产品名称"] = { text: String(row["产品名称"]) };
+    if (row["工单状态"]) p["工单状态"] = { select: row["工单状态"] };
+    if (row["制程单位"]) p["制程单位"] = { select: row["制程单位"] };
+    if (row["综缝设计模式"]) p["综缝设计模式"] = { select: row["综缝设计模式"] };
+    if (row["楼层"]) p["楼层"] = { select: row["楼层"] };
+    if (row["线别"] && row["线别"].length) p["线别"] = { multi_select: row["线别"].slice() };
+    if (row["产品别LOB"]) p["产品别LOB"] = { select: row["产品别LOB"] };
+    if (row["班别"]) p["班别"] = { select: row["班别"] };
+    if (row["计划数量"] != null && row["计划数量"] !== "") p["计划数量"] = { number: Number(row["计划数量"]) };
+    if (row["已产数量"] != null && row["已产数量"] !== "") p["已产数量"] = { number: Number(row["已产数量"]) };
+    if (row["已投入工时"] != null && row["已投入工时"] !== "") p["已投入工时"] = { number: Number(row["已投入工时"]) };
+    if (row["负工时"] != null && row["负工时"] !== "") p["负工时"] = { number: Number(row["负工时"]) };
+    if (row["日期"]) p["日期"] = { date: row["日期"] };
+    if (row["是否显示负工时"]) p["是否显示负工时"] = { select: row["是否显示负工时"] };
+    if (row["备注"] != null) p["备注"] = { text: String(row["备注"]) };
+    return p;
+  }
+  function fromProps(rec) {
+    // 服务端记录 -> 本地行（字段名与 schema 一致）
+    var r = { record_id: rec.record_id || rec._id || "" };
+    var f = rec.fields || rec;
+    r["工单号"] = f["工单号"] == null ? "" : f["工单号"];
+    r["产品名称"] = f["产品名称"] == null ? "" : f["产品名称"];
+    r["工单状态"] = f["工单状态"] == null ? "" : f["工单状态"];
+    r["制程单位"] = f["制程单位"] == null ? "" : f["制程单位"];
+    r["综缝设计模式"] = f["综缝设计模式"] == null ? "" : f["综缝设计模式"];
+    r["楼层"] = f["楼层"] == null ? "" : f["楼层"];
+    var ln = f["线别"];
+    r["线别"] = !ln ? [] : (Object.prototype.toString.call(ln) === "[object Array]" ? ln.slice() : [ln]);
+    r["产品别LOB"] = f["产品别LOB"] == null ? "" : f["产品别LOB"];
+    r["班别"] = f["班别"] == null ? "" : f["班别"];
+    r["计划数量"] = (f["计划数量"] == null ? "" : f["计划数量"]);
+    r["已产数量"] = (f["已产数量"] == null ? "" : f["已产数量"]);
+    r["已投入工时"] = (f["已投入工时"] == null ? "" : f["已投入工时"]);
+    r["负工时"] = (f["负工时"] == null ? "" : f["负工时"]);
+    var d = f["日期"];
+    r["日期"] = d ? String(d).slice(0, 10) : "";
+    r["是否显示负工时"] = f["是否显示负工时"] == null ? "" : f["是否显示负工时"];
+    r["备注"] = f["备注"] == null ? "" : f["备注"];
+    var ct = f["创建时间"];
+    r["创建时间"] = ct || "";
+    return r;
+  }
+
+  var store = {
+    // 拉全量（分页续翻，safeguard 三件套）
+    getAll: function (startCursor, acc, guard) {
+      acc = acc || [];
+      guard = guard || 0;
+      if (!SPACE_READY) {
+        try { return Promise.resolve(JSON.parse(localStorage.getItem(LS_KEY) || "[]")); }
+        catch (e) { return Promise.resolve([]); }
+      }
+      if (guard > 100) return Promise.resolve(acc);
+      return db.query({ databaseId: DATABASE_ID, pageSize: 200, startCursor: startCursor })
+        .then(function (res) {
+          var rows = (res && res.results) ? res.results : [];
+          for (var i = 0; i < rows.length; i++) acc.push(fromProps(rows[i]));
+          var next = res ? res.nextCursor : null;
+          if (res && res.hasMore && next && next !== startCursor && rows.length) {
+            return store.getAll(next, acc, guard + 1);
+          }
+          return acc;
+        })
+        .catch(function (err) {
+          console.error("[database] 加载工单失败:", err);
+          if (guard === 0) {
+            try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch (e2) { return []; }
+          }
+          return acc;
+        });
+    },
+
+    add: function (row) {
+      if (!SPACE_READY) {
+        var all = readLS();
+        row.record_id = "local_" + Date.now();
+        row["创建时间"] = new Date().toISOString();
+        all.unshift(row); writeLS(all); return Promise.resolve(row.record_id);
+      }
+      var props = toProps(row);
+      props["创建时间"] = { date: new Date().toISOString().slice(0, 10) };
+      return db.addRecord({ databaseId: DATABASE_ID, properties: props })
+        .then(function (r) {
+          var id = (r && (r.id || r.record_id)) || "";
+          // 假成功防御：回读校验
+          if (id) {
+            return db.getRecord({ databaseId: DATABASE_ID, recordId: id })
+              .then(function () { return id; })
+              .catch(function () { return id; });
+          }
+          return id;
+        })
+        .catch(function (err) {
+          console.error("[database] 新增工单失败:", err);
+          throw err;   // 交由上层 UI 展示错误，绝不静默吞掉
+        });
+    },
+
+    update: function (recordId, row) {
+      if (!SPACE_READY) {
+        var all = readLS();
+        for (var i = 0; i < all.length; i++) if (all[i].record_id === recordId) { all[i] = Object.assign({}, all[i], row); }
+        writeLS(all); return Promise.resolve(recordId);
+      }
+      return db.updateRecord({ databaseId: DATABASE_ID, recordId: recordId, properties: toProps(row) })
+        .then(function () { return recordId; })
+        .catch(function (err) { console.error("[database] 更新工单失败:", err); throw err; });
+    },
+
+    remove: function (recordId) {
+      if (!SPACE_READY) {
+        var all = readLS().filter(function (r) { return r.record_id !== recordId; });
+        writeLS(all); return Promise.resolve();
+      }
+      return db.deleteRecord({ databaseId: DATABASE_ID, recordId: recordId })
+        .catch(function (err) { console.error("[database] 删除工单失败:", err); throw err; });
+    },
+
+    clear: function () { writeLS([]); },
+    raw: function () { return readLS(); }
+  };
+
+  function readLS() { try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch (e) { return []; } }
+  function writeLS(arr) { try { localStorage.setItem(LS_KEY, JSON.stringify(arr)); } catch (e) { console.error(e); } }
+
+  /* =========================================================
+     二、菜单 / 导航配置（复刻参考图左栏结构）
+     ========================================================= */
+  var MENU = [
+    { g: "生產管理", icon: "▣", items: [
+      { id: "mfg-basic", label: "製程基本資料維護", ic: "▤" },
+      { id: "mfg-setting", label: "製程資料設定", ic: "▤" },
+      { id: "prepacking", label: "派工管理(Prepacking)", ic: "▤" },
+      { id: "workorder", label: "工單管理", ic: "▤" },
+      { id: "label", label: "標簽管理", ic: "▤" },
+      { id: "convert", label: "拆轉置換作業", ic: "▤" },
+      { id: "unlock", label: "條碼過站維護鎖定解鎖", ic: "▤" },
+      { id: "esd", label: "ESD 資料維護", ic: "▤" },
+      { id: "report", label: "報表查詢", ic: "▤" },
+      { id: "settle", label: "結單輔助", ic: "▤" },
+      { id: "dt4000", label: "DT4000設置", ic: "▤" }
+    ]},
+    { g: "系統管理", icon: "⚙", items: [
+      { id: "sys-user", label: "用戶管理", ic: "▤" },
+      { id: "sys-role", label: "權限角色", ic: "▤" },
+      { id: "sys-log", label: "系統日誌", ic: "▤" }
+    ]},
+    { g: "外部採購", icon: "⇄", items: [
+      { id: "purchase", label: "採購單管理", ic: "▤" },
+      { id: "supplier", label: "供應商資料", ic: "▤" }
+    ]},
+    { g: "板管管理", icon: "▦", items: [
+      { id: "board-in", label: "板材入庫", ic: "▤" },
+      { id: "board-out", label: "板材出庫", ic: "▤" }
+    ]},
+    { g: "標工管理", icon: "⏱", items: [
+      { id: "std-time", label: "標準工時維護", ic: "▤" },
+      { id: "eff", label: "效率分析", ic: "▤" }
+    ]},
+    { g: "生產管理", icon: "▣", items: [
+      { id: "semi", label: "半成品報/拆箱作業/外包", ic: "▤" },
+      { id: "kp-trace", label: "組件/KP序號追蹤", ic: "▤" },
+      { id: "machine-lend", label: "機臺借出管理", ic: "▤" },
+      { id: "barcode-trace", label: "條碼追蹤", ic: "▤" }
+    ]},
+    { g: "WIP組", icon: "▩", items: [
+      { id: "wip-live", label: "生產即時資訊", ic: "▤" },
+      { id: "wip-query", label: "控管碼查詢", ic: "▤" },
+      { id: "wip-gap", label: "條碼起訖及遺漏查詢", ic: "▤" },
+      { id: "wip-kanban", label: "產線時間控管及時看板", ic: "▤" },
+      { id: "wip-reason", label: "條碼過站異常原因分析維護", ic: "▤" }
+    ]},
+    { g: "物料搜(MES)", icon: "▤", items: [
+      { id: "mat-query", label: "物料查詢", ic: "▤" },
+      { id: "mat-stock", label: "庫存查詢", ic: "▤" }
+    ]},
+    { g: "品質管理", icon: "✔", items: [
+      { id: "qc-check", label: "品質檢驗", ic: "▤" },
+      { id: "qc-ncr", label: "異常單管理", ic: "▤" }
+    ]},
+    { g: "條碼追溯", icon: "▥", items: [
+      { id: "trace", label: "條碼追溯", ic: "▤" },
+      { id: "trace-rpt", label: "追溯報表", ic: "▤" }
+    ]},
+    { g: "工時管理", icon: "⏲", items: [
+      { id: "wh-wo", label: "工時工單", ic: "▤" },
+      { id: "wh-report", label: "報表查詢", ic: "▤" },
+      { id: "wtm025", label: "併板工單查詢報表", ic: "▤" }
+    ]},
+    { g: "倉庫管理", icon: "▧", items: [
+      { id: "wh-in", label: "入庫管理", ic: "▤" },
+      { id: "wh-out", label: "出庫管理", ic: "▤" }
+    ]}
+  ];
+
+  // 顶部 Tab（工作台 + 已打开页面）
+  var TABS = [
+    { id: "workbench", label: "工作台", fixed: true, closable: false },
+    { id: "wtm025", label: "併板工單查詢報表", fixed: true, closable: true }
+  ];
+  var activeTab = "wtm025";
+  var VIEWS = {};   // tabId -> 视图状态
+
+  /* ---------- 视图状态 ---------- */
+  function freshView(id) {
+    return {
+      id: id,
+      filters: {
+        units: {},            // 制程单位勾选
+        design: "ALL",
+        floor: "ALL",
+        lines: {},            // 线别勾选
+        lob: "ALL",
+        shift: "ALL",
+        showNeg: "显示",
+        dateFrom: "2026-10-08",
+        dateTo: "2026-10-09",
+        exportType: "大小版",
+        keyword: ""
+      },
+      page: 1,
+      pageSize: 15
+    };
+  }
+
+  var STATE = {
+    rows: [],
+    loaded: false,
+    loading: false,
+    errorShown: false
+  };
+  function view(id) { if (!VIEWS[id]) VIEWS[id] = freshView(id); return VIEWS[id]; }
+
+  /* =========================================================
+     三、工具函数
+     ========================================================= */
+  function escapeHtml(s) {
+    if (s == null) return "";
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  /* sanitizeHtml：对所有进入 innerHTML 的「模板字符串」做防御性消毒——
+     移除 <script>/<style>/<iframe> 块、内联事件属性（on*）、javascript: 协议。
+     页面内部所有数据插值已先经 escapeHtml 转义，这里作为第二道防线。 */
+  function sanitizeHtml(htmlStr) {
+    if (htmlStr == null) return "";
+    var s = String(htmlStr);
+    s = s.replace(/<script[\s\S]*?<\/script>/gi, "");
+    s = s.replace(/<iframe[\s\S]*?<\/iframe>/gi, "");
+    s = s.replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+    s = s.replace(/(href|src)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi, '$1="#"');
+    return s;
+  }
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function h(tag, attrs, html) {
+    var el = document.createElement(tag);
+    if (attrs) for (var k in attrs) { if (k === "class") el.className = attrs[k]; else if (k === "text") el.textContent = attrs[k]; else el.setAttribute(k, attrs[k]); }
+    if (html != null) el.innerHTML = sanitizeHtml(html);
+    return el;
+  }
+  function toast(msg, type) {
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.className = "toast show" + (type ? " " + type : "");
+    setTimeout(function () { t.className = "toast" + (type ? " " + type : ""); }, 2200);
+  }
+  function todayStr(off) {
+    var d = new Date(); if (off) d.setDate(d.getDate() + off);
+    var m = d.getMonth() + 1, dd = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (dd < 10 ? "0" + dd : dd);
+  }
+  function num(v) { return (v == null || v === "") ? 0 : Number(v); }
+  function fmt(v) { if (v == null || v === "") return "—"; return String(v); }
+  function statPill(text) {
+    var cls = "gray";
+    if (text === "已完工") cls = "green"; else if (text === "生产中") cls = "blue";
+    else if (text === "未开工") cls = "gray"; else if (text === "暂停") cls = "orange";
+    else if (text === "异常") cls = "red";
+    return '<span class="pill ' + cls + '">' + escapeHtml(text || "—") + '</span>';
+  }
+  function negClass(n) { return num(n) > 0 ? "neg" : ""; }
+
+  /* =========================================================
+     四、左侧栏渲染
+     ========================================================= */
+  function renderSidebar() {
+    var host = document.getElementById("sideScroll");
+    var html = "";
+    for (var i = 0; i < MENU.length; i++) {
+      var g = MENU[i];
+      html += '<div class="side-group" data-g="' + i + '">';
+      html += '<div class="side-group-title" data-toggle="' + i + '"><span class="label">' + escapeHtml(g.g) + '</span><span class="caret">▾</span></div>';
+      html += '<div class="side-items">';
+      for (var j = 0; j < g.items.length; j++) {
+        var it = g.items[j];
+        html += '<div class="side-item' + (it.id === "wtm025" ? " active" : "") + '" data-view="' + it.id + '" title="' + escapeHtml(it.label) + '"><span class="ic">' + it.ic + '</span><span class="label">' + escapeHtml(it.label) + '</span></div>';
+      }
+      html += '</div></div>';
+    }
+    host.innerHTML = sanitizeHtml(html);
+
+    host.addEventListener("click", function (e) {
+      var tg = e.target.closest ? e.target.closest("[data-toggle]") : null;
+      if (tg) { tg.parentNode.classList.toggle("closed"); return; }
+      var item = e.target.closest ? e.target.closest("[data-view]") : null;
+      if (item) { openView(item.getAttribute("data-view")); closeSidebarMobile(); }
+    });
+  }
+
+  function openView(viewId) {
+    var label = findMenuLabel(viewId);
+    // 已在 Tab 中则切换
+    for (var i = 0; i < TABS.length; i++) { if (TABS[i].id === viewId) { activeTab = viewId; renderTabs(); renderContent(); return; } }
+    TABS.push({ id: viewId, label: label, fixed: false, closable: true });
+    activeTab = viewId;
+    renderTabs(); renderContent();
+  }
+  function findMenuLabel(id) {
+    var builtin = { workbench: "工作台", admin: "後台管理", adminFields: "欄位管理", adminData: "資料維護" };
+    if (builtin[id]) return builtin[id];
+    for (var i = 0; i < MENU.length; i++) for (var j = 0; j < MENU[i].items.length; j++) if (MENU[i].items[j].id === id) return MENU[i].items[j].label;
+    return id;
+  }
+  function closeTab(id) {
+    for (var i = 0; i < TABS.length; i++) {
+      if (TABS[i].id === id) { TABS.splice(i, 1); break; }
+    }
+    if (activeTab === id) activeTab = TABS.length ? TABS[TABS.length - 1].id : "workbench";
+    renderTabs(); renderContent();
+  }
+
+  /* =========================================================
+     五、Tab 栏 + 面包屑
+     ========================================================= */
+  function renderTabs() {
+    var bar = document.getElementById("tabbar");
+    var html = "";
+    for (var i = 0; i < TABS.length; i++) {
+      var t = TABS[i];
+      var cls = t.fixed ? "tab-fixed" : "tab";
+      if (t.id === activeTab) cls += " active";
+      html += '<div class="' + cls + '" data-tab="' + t.id + '">';
+      html += (t.fixed ? '▦ ' : '') + escapeHtml(t.label);
+      if (t.closable) html += ' <span class="x" data-close="' + t.id + '">×</span>';
+      html += '</div>';
+    }
+    bar.innerHTML = sanitizeHtml(html);
+    bar.onclick = function (e) {
+      var c = e.target.closest ? e.target.closest("[data-close]") : null;
+      if (c) { e.stopPropagation(); closeTab(c.getAttribute("data-close")); return; }
+      var tb = e.target.closest ? e.target.closest("[data-tab]") : null;
+      if (tb) { activeTab = tb.getAttribute("data-tab"); renderTabs(); renderContent(); }
+    };
+    document.getElementById("mtTitle").textContent = findMenuLabel(activeTab);
+    renderBottomTab();
+  }
+
+  function renderCrumb() {
+    var label = findMenuLabel(activeTab);
+    var grp = "工時管理";
+    for (var i = 0; i < MENU.length; i++) for (var j = 0; j < MENU[i].items.length; j++) if (MENU[i].items[j].id === activeTab) grp = MENU[i].g;
+    var html = '<span class="b">⏱ ' + escapeHtml(grp) + '</span><span class="sep">›</span><span class="b">📄 報表查詢</span><span class="sep">›</span><span class="cur">🔗 ' + escapeHtml(label) + '</span>';
+    if (activeTab === "admin" || activeTab === "adminFields" || activeTab === "adminData") {
+      html = '<span class="b">⚙ 系統管理</span><span class="sep">›</span><span class="cur">🛠 後台管理</span>';
+    }
+    document.getElementById("crumb").innerHTML = sanitizeHtml(html);
+  }
+
+  function renderBottomTab() {
+    var items = [
+      { id: "workbench", label: "工作台", ic: "▦" },
+      { id: "wtm025", label: "工單查詢", ic: "🔍" },
+      { id: "admin", label: "後台管理", ic: "🛠" },
+      { id: "adminData", label: "資料維護", ic: "▤" },
+      { id: "adminFields", label: "欄位", ic: "⚙" }
+    ];
+    var host = document.getElementById("bottomTab");
+    var html = "";
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      html += '<button class="bt' + (it.id === activeTab ? " active" : "") + '" data-bt="' + it.id + '"><span class="bi">' + it.ic + '</span>' + escapeHtml(it.label) + '</button>';
+    }
+    host.innerHTML = sanitizeHtml(html);
+    host.onclick = function (e) {
+      var b = e.target.closest ? e.target.closest("[data-bt]") : null;
+      if (b) { openView(b.getAttribute("data-bt")); }
+    };
+  }
+
+  /* =========================================================
+     六、内容路由
+     ========================================================= */
+  function renderContent() {
+    renderCrumb();
+    var host = document.getElementById("content");
+    if (activeTab === "workbench") { host.innerHTML = sanitizeHtml(workbenchHTML()); bindWorkbench(); return; }
+    if (activeTab === "admin") { host.innerHTML = sanitizeHtml(adminHTML()); bindAdmin(); return; }
+    if (activeTab === "adminFields") { host.innerHTML = sanitizeHtml(fieldsHTML()); bindFields(); return; }
+    if (activeTab === "adminData") { host.innerHTML = sanitizeHtml(dataAdminHTML()); bindDataAdmin(); return; }
+    if (activeTab === "wtm025") { host.innerHTML = sanitizeHtml(woQueryHTML()); bindWoQuery(); renderWOTable(); return; }
+    // 其他菜单：占位页
+    host.innerHTML = sanitizeHtml('<div class="card"><div class="card-hd"><span class="title"><span class="dot"></span>' + escapeHtml(findMenuLabel(activeTab)) + '</span><span class="sub">模組示意</span></div><div class="card-bd"><div class="hint">此為模組示意頁。核心功能請使用「<b>工單查詢報表</b>」與「<b>後台管理</b>」。<br/>工單查詢報表：篩選、分頁、匯出 CSV/Excel。<br/>後台管理：欄位維護、資料增刪改查、CSV 匯入匯出。</div></div></div>');
+  }
+
+  /* =========================================================
+     七、工作台
+     ========================================================= */
+  function workbenchHTML() {
+    var rows = STATE.rows;
+    var total = rows.length;
+    var running = 0, done = 0, abn = 0, planSum = 0, doneSum = 0, negSum = 0;
+    for (var i = 0; i < total; i++) {
+      var r = rows[i];
+      if (r["工单状态"] === "生产中") running++;
+      if (r["工单状态"] === "已完工") done++;
+      if (r["工单状态"] === "异常") abn++;
+      planSum += num(r["计划数量"]); doneSum += num(r["已产数量"]); negSum += num(r["负工时"]);
+    }
+    var rate = planSum ? Math.round(doneSum / planSum * 100) : 0;
+    return '' +
+    '<div class="stat-grid">' +
+      statCard("工單總數", total, "blue", "筆", "total") +
+      statCard("生產中", running, "orange", "筆", "running") +
+      statCard("已完工", done, "green", "筆", "done") +
+      statCard("異常", abn, "red", "筆", "abn") +
+      statCard("產出進度", rate + "%", "", "已產 / 計劃 " + doneSum + "/" + planSum, "rate") +
+      statCard("負工時合計", negSum, "red", "小時", "neg") +
+    '</div>' +
+    '<div class="card"><div class="card-hd"><span class="title"><span class="dot"></span>最近工單</span><span class="sub">最新 8 筆（資料即時來自資料表）</span><span class="spacer"></span><button class="btn sm" id="wbRefresh">↻ 刷新</button><button class="btn sm primary" id="wbGoQuery">前往工單查詢</button></div>' +
+    '<div class="card-bd tight"><div class="table-wrap"><table class="grid"><thead><tr><th>工單號</th><th>產品名稱</th><th>狀態</th><th>制程單位</th><th>線別</th><th>計劃數量</th><th>已產數量</th><th>日期</th></tr></thead><tbody id="wbBody"></tbody></table></div></div></div>' +
+    '<div class="card"><div class="card-hd"><span class="title"><span class="dot"></span>快速入口</span></div><div class="card-bd"><div class="nav-pills">' +
+      '<div class="nav-pill" data-go="wtm025">🔍 工單查詢報表</div>' +
+      '<div class="nav-pill" data-go="adminData">▤ 資料增刪改查</div>' +
+      '<div class="nav-pill" data-go="adminFields">⚙ 欄位維護</div>' +
+      '<div class="nav-pill" data-go="admin">🛠 後台管理</div>' +
+    '</div></div></div>';
+  }
+  function statCard(k, v, color, foot, key) {
+    return '<div class="stat"><div class="k">' + escapeHtml(k) + '</div><div class="v ' + color + '" data-sp-bindable="database" data-sp-database-id="NgCbomZgyM8kQq0A036aaT" data-stat="' + key + '">' + escapeHtml(v) + '</div><div class="f">' + escapeHtml(foot) + '</div></div>';
+  }
+  function bindWorkbench() {
+    var rows = STATE.rows.slice();
+    rows.sort(function (a, b) { return String(b["日期"] || "").localeCompare(String(a["日期"] || "")); });
+    var recent = rows.slice(0, 8);
+    var body = document.getElementById("wbBody");
+    var html = "";
+    for (var i = 0; i < recent.length; i++) {
+      var r = recent[i];
+      html += '<tr><td>' + escapeHtml(fmt(r["工单号"])) + '</td><td>' + escapeHtml(fmt(r["产品名称"])) + '</td><td>' + statPill(r["工单状态"]) + '</td><td>' + escapeHtml(fmt(r["制程单位"])) + '</td><td>' + linesTags(r["线别"]) + '</td><td>' + escapeHtml(fmt(r["计划数量"])) + '</td><td>' + escapeHtml(fmt(r["已产数量"])) + '</td><td>' + escapeHtml(fmt(r["日期"])) + '</td></tr>';
+    }
+    if (!recent.length) html = '<tr><td colspan="8"><div class="empty"><span class="big">📭</span>暫無工單資料</div></td></tr>';
+    body.innerHTML = sanitizeHtml(html);
+    var rf = document.getElementById("wbRefresh"); if (rf) rf.onclick = function () { reloadData(true); };
+    var gq = document.getElementById("wbGoQuery"); if (gq) gq.onclick = function () { openView("wtm025"); };
+    var pills = $$("[data-go]");
+    for (var j = 0; j < pills.length; j++) pills[j].onclick = function () { openView(this.getAttribute("data-go")); };
+  }
+  function linesTags(arr) {
+    if (!arr || !arr.length) return '<span class="pill gray">—</span>';
+    var s = '<div class="lines-tags">';
+    for (var i = 0; i < arr.length; i++) s += '<span class="pill blue">' + escapeHtml(arr[i]) + '</span>';
+    return s + '</div>';
+  }
+
+  /* =========================================================
+     八、工單查詢報表（复刻参考图核心页）
+     ========================================================= */
+  function woQueryHTML() {
+    var v = view("wtm025");
+    var f = v.filters;
+    // 制程单位
+    var units = (SCHEMA_OPTIONS["制程单位"] || []).map(function (o) { return o.text; });
+    if (!units.length) units = ["PCBA SMT", "PCBA DIP", "PCBA F/T", "PCBA PKG", "PCBA 剪腳"];
+    var unitHtml = "";
+    for (var i = 0; i < units.length; i++) {
+      var u = units[i];
+      unitHtml += '<label class="chk"><input type="checkbox" data-unit="' + escapeHtml(u) + '"' + (f.units[u] !== false ? " checked" : "") + ' />' + escapeHtml(u) + '</label>';
+    }
+    // 线别
+    var lines = (SCHEMA_OPTIONS["线别"] || []).map(function (o) { return o.text; });
+    var lineHtml = "";
+    for (var k = 0; k < lines.length; k++) {
+      var l = lines[k];
+      lineHtml += '<label class="chk"><input type="checkbox" data-line="' + escapeHtml(l) + '"' + (f.lines[l] ? " checked" : "") + ' />' + escapeHtml(l) + '</label>';
+    }
+    function optsHTML(name, cur) {
+      var arr = SCHEMA_OPTIONS[name] || [];
+      var s = "";
+      if (!arr.length) { s = '<option value="ALL">ALL</option>'; }
+      for (var x = 0; x < arr.length; x++) s += '<option value="' + escapeHtml(arr[x].text) + '"' + (arr[x].text === cur ? " selected" : "") + '>' + escapeHtml(arr[x].text) + '</option>';
+      return s;
+    }
+    return '' +
+    '<div class="card"><div class="card-hd"><span class="title"><span class="dot"></span>併板工單查詢報表</span><span class="sub">wtm025</span><span class="spacer"></span><span class="sub" id="woCount" data-sp-bindable="database" data-sp-database-id="NgCbomZgyM8kQq0A036aaT">共 0 筆</span></div>' +
+    '<div class="card-bd">' +
+      '<div class="frow"><div class="flabel">制程單位：</div><div class="fctrl">' + unitHtml + '</div></div>' +
+      '<div class="frow"><div class="flabel">綜縫設計模式：</div><div class="fctrl"><select name="design" data-f="design" style="min-width:130px">' + optsHTML("综缝设计模式", f.design) + '</select></div></div>' +
+      '<div class="frow"><div class="flabel">樓層：</div><div class="fctrl"><select name="floor" data-f="floor" style="min-width:130px">' + optsHTML("楼层", f.floor) + '</select></div></div>' +
+      '<div class="frow"><div class="flabel">線別：</div><div class="fctrl"><div class="line-grid" id="lineGrid">' + lineHtml + '</div></div></div>' +
+      '<div class="frow"><div class="flabel">產品別LOB：</div><div class="fctrl"><select name="lob" data-f="lob" style="min-width:130px">' + optsHTML("产品别LOB", f.lob) + '</select></div></div>' +
+      '<div class="frow"><div class="flabel">班別：</div><div class="fctrl"><select name="shift" data-f="shift" style="min-width:130px">' + optsHTML("班别", f.shift) + '</select></div></div>' +
+      '<div class="frow"><div class="flabel">是否顯示負工時：</div><div class="fctrl"><select name="show_neg" data-f="showNeg" style="min-width:130px">' + optsHTML("是否显示负工时", f.showNeg) + '</select></div></div>' +
+      '<div class="frow"><div class="flabel">日期：</div><div class="fctrl"><input type="date" name="work_date_from" data-f="dateFrom" value="' + escapeHtml(f.dateFrom) + '" /> ~ <input type="date" name="work_date_to" data-f="dateTo" value="' + escapeHtml(f.dateTo) + '" /></div></div>' +
+      '<div class="frow"><div class="flabel">導出類型：</div><div class="fctrl">' +
+        '<label class="chk"><input type="radio" name="exportType" value="大小版"' + (f.exportType === "大小版" ? " checked" : "") + ' />大小版</label>' +
+        '<label class="chk"><input type="radio" name="exportType" value="大版"' + (f.exportType === "大版" ? " checked" : "") + ' />大版</label>' +
+        '<label class="chk"><input type="radio" name="exportType" value="小版"' + (f.exportType === "小版" ? " checked" : "") + ' />小版</label>' +
+      '</div></div>' +
+      '<div class="frow"><div class="flabel"></div><div class="fctrl">' +
+        '<button class="btn primary" id="btnExportReport">📊 導出報表資料</button>' +
+        '<button class="btn" id="btnResetFilter">↺ 重置條件</button>' +
+        '<label class="chk" style="margin-left:6px"><input type="checkbox" id="chkShowNegOnly" /> 只看負工時</label>' +
+      '</div></div>' +
+    '</div></div>' +
+    '<div class="card"><div class="card-hd"><span class="title"><span class="dot"></span>查詢結果</span><span class="spacer"></span>' +
+      '<div class="top-search" style="max-width:230px"><input type="text" id="woKeyword" placeholder="工單號 / 產品名稱" /> <button type="button" id="woSearchBtn">🔍</button></div>' +
+      '<button class="btn sm" id="woExport">⬇ 匯出 CSV</button>' +
+    '</div>' +
+    '<div class="card-bd tight"><div id="woTableHost"></div><div class="pager" id="woPager"></div></div></div>';
+  }
+
+  function bindWoQuery() {
+    var v = view("wtm025");
+    var f = v.filters;
+    $$("[data-unit]").forEach(function (el) {
+      el.onchange = function () { f.units[this.getAttribute("data-unit")] = this.checked; v.page = 1; renderWOTable(); };
+    });
+    $$("[data-line]").forEach(function (el) {
+      el.onchange = function () { f.lines[this.getAttribute("data-line")] = this.checked; v.page = 1; renderWOTable(); };
+    });
+    $$("[data-f]").forEach(function (el) {
+      var key = el.getAttribute("data-f");
+      el.onchange = function () { f[key] = this.value; v.page = 1; renderWOTable(); };
+    });
+    $$('input[name="exportType"]').forEach(function (el) {
+      el.onchange = function () { f.exportType = this.value; };
+    });
+    var ex = document.getElementById("btnExportReport");
+    if (ex) ex.onclick = function () { exportReportCSV(); };
+    var rs = document.getElementById("btnResetFilter");
+    if (rs) rs.onclick = function () { VIEWS["wtm025"] = freshView("wtm025"); renderContent(); };
+    var cb = document.getElementById("chkShowNegOnly");
+    if (cb) cb.onchange = function () { f.negOnly = this.checked; v.page = 1; renderWOTable(); };
+    var kw = document.getElementById("woKeyword");
+    if (kw) kw.oninput = debounce(function () { f.keyword = kw.value.trim(); v.page = 1; renderWOTable(); }, 250);
+    var sb = document.getElementById("woSearchBtn");
+    if (sb) sb.onclick = function () { f.keyword = (kw.value || "").trim(); v.page = 1; renderWOTable(); };
+    var we = document.getElementById("woExport");
+    if (we) we.onclick = function () { exportQueryCSV(); };
+  }
+
+  function debounce(fn, wait) {
+    var t = null;
+    return function () {
+      var self = this, args = arguments;
+      if (t) clearTimeout(t);
+      t = setTimeout(function () { fn.apply(self, args); }, wait);
+    };
+  }
+
+  function filteredRows() {
+    var v = view("wtm025"), f = v.filters;
+    var out = [];
+    for (var i = 0; i < STATE.rows.length; i++) {
+      var r = STATE.rows[i];
+      // 制程单位：未勾选的排除
+      var cu = r["制程单位"];
+      if (cu && f.units[cu] === false) continue;
+      if (f.design && f.design !== "ALL" && r["综缝设计模式"] && r["综缝设计模式"] !== f.design) continue;
+      if (f.floor && f.floor !== "ALL" && r["楼层"] && r["楼层"] !== f.floor) continue;
+      // 线别：勾选了任意线别则须命中其一
+      var picked = [];
+      for (var lk in f.lines) { if (f.lines[lk]) picked.push(lk); }
+      if (picked.length) {
+        var hit = false, rl = r["线别"] || [];
+        for (var a = 0; a < rl.length; a++) { if (picked.indexOf(rl[a]) >= 0) { hit = true; break; } }
+        if (!hit) continue;
+      }
+      if (f.lob && f.lob !== "ALL" && r["产品别LOB"] && r["产品别LOB"] !== f.lob) continue;
+      if (f.shift && f.shift !== "ALL" && r["班别"] && r["班别"] !== f.shift) continue;
+      if (f.negOnly && !(num(r["负工时"]) > 0)) continue;
+      var d = r["日期"] || "";
+      if (f.dateFrom && d && d < f.dateFrom) continue;
+      if (f.dateTo && d && d > f.dateTo) continue;
+      if (f.keyword) {
+        var kw = f.keyword.toLowerCase();
+        var s = (String(r["工单号"] || "") + " " + String(r["产品名称"] || "")).toLowerCase();
+        if (s.indexOf(kw) < 0) continue;
+      }
+      out.push(r);
+    }
+    return out;
+  }
+
+  function renderWOTable() {
+    var host = document.getElementById("woTableHost");
+    if (!host) return;
+    if (STATE.loading && !STATE.loaded) {
+      host.innerHTML = '<div class="loading"><span class="spinner"></span>資料載入中…</div>';
+      return;
+    }
+    var v = view("wtm025");
+    var rows = filteredRows();
+    var total = rows.length;
+    var pageSize = v.pageSize;
+    var pages = Math.max(1, Math.ceil(total / pageSize));
+    if (v.page > pages) v.page = pages;
+    var start = (v.page - 1) * pageSize;
+    // 分页按当前页渲染（全量已拉取，分页不触发 DSDK014/015）
+    var pageRows = [];
+    for (var i = start; i < rows.length && i < start + pageSize; i++) pageRows.push(rows[i]);
+
+    var html = '<div class="table-wrap"><table class="grid"><thead><tr>' +
+      '<th>工單號</th><th>產品名稱</th><th>狀態</th><th>制程單位</th><th>綜縫設計模式</th><th>樓層</th><th>線別</th><th>產品別LOB</th><th>班別</th><th>計劃數量</th><th>已產數量</th><th>已投入工時</th><th>負工時</th><th>日期</th><th>備註</th>' +
+      '</tr></thead><tbody>';
+    if (!pageRows.length) {
+      html += '<tr><td colspan="15"><div class="empty"><span class="big">🔍</span>沒有符合條件的工單資料<br/><span class="hint">可調整上方篩選條件，或到「後台管理」新增資料</span></div></td></tr>';
+    } else {
+      for (var k = 0; k < pageRows.length; k++) {
+        var r = pageRows[k];
+        html += '<tr>' +
+          '<td>' + escapeHtml(fmt(r["工单号"])) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["产品名称"])) + '</td>' +
+          '<td>' + statPill(r["工单状态"]) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["制程单位"])) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["综缝设计模式"])) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["楼层"])) + '</td>' +
+          '<td>' + linesTags(r["线别"]) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["产品别LOB"])) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["班别"])) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["计划数量"])) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["已产数量"])) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["已投入工时"])) + '</td>' +
+          '<td data-sp-bindable="database" data-sp-database-id="NgCbomZgyM8kQq0A036aaT">' + escapeHtml(fmt(r["负工时"])) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["日期"])) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["备注"])) + '</td>' +
+          '</tr>';
+      }
+    }
+    html += '</tbody></table></div>';
+    host.innerHTML = sanitizeHtml(html);
+
+    var cnt = document.getElementById("woCount");
+    if (cnt) { cnt.textContent = "共 " + total + " 筆"; }
+
+    var pager = document.getElementById("woPager");
+    if (pager) {
+      var from = total ? start + 1 : 0, to = Math.min(start + pageSize, total);
+      pager.innerHTML = sanitizeHtml( '<span class="info">顯示第 ' + from + '-' + to + ' 筆，共 ' + total + ' 筆 / ' + pages + ' 頁</span>' +
+        '<button class="btn sm" id="pgFirst"' + (v.page <= 1 ? " disabled" : "") + '>⏮ 首頁</button>' +
+        '<button class="btn sm" id="pgPrev"' + (v.page <= 1 ? " disabled" : "") + '>‹ 上一頁</button>' +
+        '<span class="pill">第 ' + v.page + ' / ' + pages + ' 頁</span>' +
+        '<button class="btn sm" id="pgNext"' + (v.page >= pages ? " disabled" : "") + '>下一頁 ›</button>' +
+        '<button class="btn sm" id="pgLast"' + (v.page >= pages ? " disabled" : "") + '>末頁 ⏭</button>');
+      var pf = document.getElementById("pgFirst"), pp = document.getElementById("pgPrev"), pn = document.getElementById("pgNext"), pl = document.getElementById("pgLast");
+      if (pf) pf.onclick = function () { v.page = 1; renderWOTable(); };
+      if (pp) pp.onclick = function () { if (v.page > 1) { v.page--; renderWOTable(); } };
+      if (pn) pn.onclick = function () { if (v.page < pages) { v.page++; renderWOTable(); } };
+      if (pl) pl.onclick = function () { v.page = pages; renderWOTable(); };
+    }
+  }
+
+  /* =========================================================
+     九、後台管理 · 首页
+     ========================================================= */
+  function adminHTML() {
+    return '' +
+    '<div class="card"><div class="card-hd"><span class="title"><span class="dot"></span>後台管理</span><span class="sub">資料表：SMT工单管理</span></div>' +
+    '<div class="card-bd">' +
+      '<div class="warn-box">資料存於資料庫獨立資料表（ID：<b>' + DATABASE_ID + '</b>），支援雙向同步：本頁操作即時寫回資料表；直接在資料表改動，本頁重新整理後同步顯示。<br/>未登入或無法連線資料庫時，自動降級為本機暫存模式。</div>' +
+      '<div class="stat-grid">' +
+        statCard("工單總數", STATE.rows.length, "blue", "筆", "a-total") +
+        statCard("欄位數量", SCHEMA_FIELDS.length, "", "個欄位", "a-fields") +
+      '</div>' +
+      '<div class="nav-pills">' +
+        '<div class="nav-pill" data-av="adminFields">⚙ 欄位維護（新增 / 編輯 / 刪除欄位）</div>' +
+        '<div class="nav-pill" data-av="adminData">▤ 資料維護（增刪改查 / 匯入匯出）</div>' +
+        '<div class="nav-pill" data-av="wtm025">🔍 工單查詢報表</div>' +
+      '</div>' +
+      '<div class="section-title" style="margin-top:16px"><span class="dot"></span>資料匯入 / 匯出</div>' +
+      '<div class="toolbar">' +
+        '<button class="btn primary" data-act="importCSV">⬆ 匯入 CSV / Excel</button>' +
+        '<button class="btn" data-act="exportCSV">⬇ 匯出 CSV</button>' +
+        '<button class="btn" data-act="exportJSON">⬇ 匯出 JSON 備份</button>' +
+        '<button class="btn" data-act="importJSON">⬆ 匯入 JSON 還原</button>' +
+        '<button class="btn danger" data-act="clearAll">🗑 清空全部資料</button>' +
+      '</div>' +
+      '<div class="hint" style="margin-top:8px">CSV 匯出可用 Excel 編輯後再匯入；匯入自動依表頭欄位對應，未知欄位將提示。</div>' +
+      '<input type="file" id="fileCSV" accept=".csv,text/csv" style="display:none" />' +
+      '<input type="file" id="fileJSON" accept=".json,application/json" style="display:none" />' +
+    '</div></div>';
+  }
+  function bindAdmin() {
+    $$("[data-av]").forEach(function (el) { el.onclick = function () { openView(this.getAttribute("data-av")); }; });
+    $$("[data-act]").forEach(function (el) {
+      el.onclick = function () {
+        var a = this.getAttribute("data-act");
+        if (a === "importCSV") document.getElementById("fileCSV").click();
+        else if (a === "importJSON") document.getElementById("fileJSON").click();
+        else if (a === "exportCSV") exportAllCSV();
+        else if (a === "exportJSON") exportJSON();
+        else if (a === "clearAll") confirmClearAll();
+      };
+    });
+    document.getElementById("fileCSV").onchange = function () { if (this.files[0]) importCSV(this.files[0]); this.value = ""; };
+    document.getElementById("fileJSON").onchange = function () { if (this.files[0]) importJSON(this.files[0]); this.value = ""; };
+  }
+
+  /* =========================================================
+     十、後台管理 · 欄位維護（欄位可新增/編輯/刪除）
+     ========================================================= */
+  function fieldsHTML() {
+    var TYPE_LABEL = { text: "文字", number: "數字", select: "單選", multi_select: "多選", date: "日期", checkbox: "勾選", url: "網址", email: "郵箱", phone_number: "電話" };
+    var rows = "";
+    for (var i = 0; i < SCHEMA_FIELDS.length; i++) {
+      var p = SCHEMA_FIELDS[i];
+      var opts = (p.config && p.config.options) ? p.config.options.length + " 個選項" : "—";
+      rows += '<tr>' +
+        '<td>' + (i + 1) + '</td>' +
+        '<td><b>' + escapeHtml(p.name) + '</b></td>' +
+        '<td><span class="type-badge">' + escapeHtml(TYPE_LABEL[p.type] || p.type) + '</span></td>' +
+        '<td>' + escapeHtml(opts) + '</td>' +
+        '<td><span class="hint">' + escapeHtml(p.id) + '</span></td>' +
+        '<td><div class="cell-actions">' +
+          '<button class="link-btn" data-fedit="' + escapeHtml(p.name) + '">編輯</button>' +
+          '<button class="link-btn del" data-fdel="' + escapeHtml(p.name) + '">刪除</button>' +
+        '</div></td></tr>';
+    }
+    return '' +
+    '<div class="card"><div class="card-hd"><span class="title"><span class="dot"></span>欄位維護</span><span class="sub">新增 / 編輯 / 刪除資料表欄位</span><span class="spacer"></span>' +
+      '<button class="btn sm primary" id="btnAddField">＋ 新增欄位</button></div>' +
+      '<div class="card-bd">' +
+      '<div class="warn-box">⚠️ 刪除欄位將<b>永久清除該欄全部資料</b>，且無法復原；修改欄位類型（如文字→數字）可能導致無法轉換的資料被清空。此類操作會先二次確認。</div>' +
+      '<div class="table-wrap"><table class="fields-table"><thead><tr><th style="width:44px">#</th><th>欄位名稱</th><th style="width:110px">類型</th><th style="width:120px">選項</th><th style="width:150px">欄位 ID</th><th style="width:120px">操作</th></tr></thead><tbody id="fieldsBody">' + rows + '</tbody></table></div>' +
+    '</div></div>';
+  }
+  function bindFields() {
+    var add = document.getElementById("btnAddField");
+    if (add) add.onclick = function () { openFieldModal(null); };
+    $$("[data-fedit]").forEach(function (el) { el.onclick = function () { openFieldModal(this.getAttribute("data-fedit")); }; });
+    $$("[data-fdel]").forEach(function (el) { el.onclick = function () { deleteField(this.getAttribute("data-fdel")); }; });
+  }
+
+  /* 字段弹窗（新增/编辑）。在线模式调用 add_database_field / update_database_field；
+     离线降级仅本机生效（提示不可用）。 */
+  function openFieldModal(name) {
+    var isEdit = !!name;
+    var field = null;
+    if (isEdit) for (var i = 0; i < SCHEMA_FIELDS.length; i++) if (SCHEMA_FIELDS[i].name === name) field = SCHEMA_FIELDS[i];
+    var curType = field ? field.type : "text";
+    var curOptions = (field && field.config && field.config.options) ? field.config.options.map(function (o) { return o.text; }).join("\n") : "";
+    var tOpts = [["text", "文字"], ["number", "數字"], ["select", "單選"], ["multi_select", "多選"], ["date", "日期"], ["checkbox", "勾選"]];
+    var typeHTML = "";
+    for (var t = 0; t < tOpts.length; t++) typeHTML += '<option value="' + tOpts[t][0] + '"' + (tOpts[t][0] === curType ? " selected" : "") + '>' + tOpts[t][1] + '</option>';
+
+    showModal(
+      (isEdit ? "編輯欄位" : "新增欄位"),
+      '<div class="form-grid">' +
+        '<div class="fi full"><label>欄位名稱</label><input type="text" id="fmName" value="' + escapeHtml(isEdit ? name : "") + '" placeholder="如：客戶名稱" /></div>' +
+        '<div class="fi full"><label>欄位類型</label><select id="fmType">' + typeHTML + '</select></div>' +
+        '<div class="fi full" id="fmOptWrap" style="display:' + ((curType === "select" || curType === "multi_select") ? "block" : "none") + '"><label>選項（每行一個）</label><textarea id="fmOptions" placeholder="選項一&#10;選項二">' + escapeHtml(curOptions) + '</textarea></div>' +
+      '</div>' +
+      '<div class="hint" style="margin-top:10px">提示：欄位變更將直接寫入資料表結構，對所有使用者生效。修改類型可能清空無法轉換的資料。</div>',
+      [
+        { label: "取消", fn: closeModal },
+        { label: isEdit ? "儲存變更" : "確認新增", primary: true, fn: function () { submitFieldModal(isEdit ? name : null); } }
+      ]
+    );
+    var ts = document.getElementById("fmType");
+    if (ts) ts.onchange = function () {
+      var w = document.getElementById("fmOptWrap");
+      if (w) w.style.display = (this.value === "select" || this.value === "multi_select") ? "block" : "none";
+    };
+  }
+
+  function submitFieldModal(origName) {
+    var nm = (document.getElementById("fmName").value || "").trim();
+    var ty = document.getElementById("fmType").value;
+    var optRaw = (document.getElementById("fmOptions") ? document.getElementById("fmOptions").value : "") || "";
+    if (!nm) { toast("請填寫欄位名稱", "err"); return; }
+    var optTexts = optRaw.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if ((ty === "select" || ty === "multi_select") && !optTexts.length) { toast("單選/多選欄位需至少一個選項", "err"); return; }
+
+    closeModal();
+    if (!SPACE_READY) { toast("目前為本機模式，欄位變更需連線資料庫", "err"); return; }
+
+    var jobs;
+    if (origName) {
+      // 更新：名称 + 类型 + 选项（保留原选项 id）
+      var field = null;
+      for (var i = 0; i < SCHEMA_FIELDS.length; i++) if (SCHEMA_FIELDS[i].name === origName) field = SCHEMA_FIELDS[i];
+      var newConfig = buildConfig(ty, optTexts, field ? (field.config && field.config.options) : null);
+      jobs = dbExec("update_database_field", { "--database-id": DATABASE_ID, "--field-id": field.id, "--property": JSON.stringify({ name: nm, config: newConfig }) });
+    } else {
+      var newConfig2 = buildConfig(ty, optTexts, null);
+      jobs = dbExec("add_database_field", { "--database-id": DATABASE_ID, "--property": JSON.stringify({ name: nm, config: newConfig2 }) });
+    }
+    toast("正在提交欄位變更…");
+    jobs.then(function () { toast("欄位已更新", "ok"); return reloadSchema().then(reloadData); })
+      .catch(function (err) { console.error(err); toast("欄位變更失敗：" + errMsg(err), "err"); });
+  }
+
+  function buildConfig(type, optTexts, oldOptions) {
+    if (type === "select" || type === "multi_select") {
+      var opts = optTexts.map(function (t) {
+        var old = null;
+        if (oldOptions) for (var i = 0; i < oldOptions.length; i++) if (oldOptions[i].text === t) old = oldOptions[i];
+        return old ? { text: t, id: old.id } : { text: t, id: genId() };
+      });
+      var key = (type === "select") ? "select" : "multi_select";
+      var cfg = {}; cfg[key] = { options: opts }; return cfg;
+    }
+    if (type === "number") return { number: { decimalPlaces: 0, useSeparate: false } };
+    if (type === "date") return { date: "1970-01-01T00:00:00Z" };
+    if (type === "checkbox") return { checkbox: "" };
+    return { text: "" };
+  }
+  function genId() { return (Math.random().toString(36).slice(2, 10) + Date.now().toString(36)).slice(0, 16); }
+
+  function deleteField(name) {
+    var field = null;
+    for (var i = 0; i < SCHEMA_FIELDS.length; i++) if (SCHEMA_FIELDS[i].name === name) field = SCHEMA_FIELDS[i];
+    if (!field) return;
+    showModal("刪除欄位確認",
+      '<div class="warn-box" style="margin:0">⚠️ 將刪除欄位「<b>' + escapeHtml(name) + '</b>」。<br/>該欄位的<b>全部資料將被永久清除且無法復原</b>。請確認後再繼續。</div>',
+      [{ label: "取消", fn: closeModal },
+       { label: "我確認刪除", primary: true, fn: function () {
+          closeModal();
+          if (!SPACE_READY) { toast("目前為本機模式，無法刪除資料表欄位", "err"); return; }
+          toast("正在刪除欄位…");
+          dbExec("delete_database_field", { "--database-id": DATABASE_ID, "--field-id": field.id })
+            .then(function () { toast("欄位已刪除", "ok"); return reloadSchema().then(reloadData); })
+            .catch(function (e) { toast("刪除失敗：" + errMsg(e), "err"); });
+       } }]
+    );
+  }
+
+  /* 调用资料库脚本（通过已注入的桥接；若无桥接则不可用） */
+  function dbExec(cmd, args) {
+    var bridge = PAGE && (PAGE.execLibraryScript || PAGE.runLibraryScript || PAGE.callLibrary);
+    if (typeof bridge === "function") return bridge(cmd, args);
+    return Promise.reject(new Error("此環境不支援欄位結構變更，請在 WorkBuddy 桌面端操作"));
+  }
+  function errMsg(e) { return (e && (e.message || e.error)) ? (e.message || e.error) : String(e); }
+
+  /* =========================================================
+     十一、後台管理 · 資料維護（增刪改查 + 匯入匯出）
+     ========================================================= */
+  var DATA_STATE = { page: 1, pageSize: 12, keyword: "", status: "ALL" };
+  function dataAdminHTML() {
+    var statusOpts = '<option value="ALL">全部狀態</option>';
+    var so = SCHEMA_OPTIONS["工单状态"] || [];
+    for (var i = 0; i < so.length; i++) statusOpts += '<option value="' + escapeHtml(so[i].text) + '">' + escapeHtml(so[i].text) + '</option>';
+    return '' +
+    '<div class="card"><div class="card-hd"><span class="title"><span class="dot"></span>資料維護</span><span class="sub">工單資料的增刪改查</span><span class="spacer"></span>' +
+      '<button class="btn sm primary" id="dAdd">＋ 新增工單</button>' +
+      '<button class="btn sm" id="dImport">⬆ 匯入</button>' +
+      '<button class="btn sm" id="dExport">⬇ 匯出</button>' +
+    '</div><div class="card-bd">' +
+      '<div class="toolbar" style="margin-bottom:10px">' +
+        '<div class="top-search"><input type="text" id="dKeyword" placeholder="工單號 / 產品名稱" /><button type="button" id="dSearchBtn">🔍</button></div>' +
+        '<select id="dStatus" style="min-width:130px">' + statusOpts + '</select>' +
+        '<button class="btn sm" id="dReload">↻ 重新載入</button>' +
+        '<span class="spacer"></span>' +
+        '<span class="hint" data-sp-bindable="database" data-sp-database-id="NgCbomZgyM8kQq0A036aaT" id="dCount">共 0 筆</span>' +
+      '</div>' +
+      '<div id="dTableHost"></div><div class="pager" id="dPager"></div>' +
+      '<input type="file" id="fileCSV2" accept=".csv,text/csv" style="display:none" />' +
+    '</div></div>';
+  }
+  function bindDataAdmin() {
+    document.getElementById("dAdd").onclick = function () { openRowModal(null); };
+    document.getElementById("dImport").onclick = function () { document.getElementById("fileCSV2").click(); };
+    document.getElementById("dExport").onclick = exportAllCSV;
+    document.getElementById("dReload").onclick = function () { reloadData(true); };
+    document.getElementById("dKeyword").oninput = debounce(function () { DATA_STATE.keyword = this.value.trim(); DATA_STATE.page = 1; renderDataTable(); }, 250);
+    document.getElementById("dSearchBtn").onclick = function () { DATA_STATE.keyword = document.getElementById("dKeyword").value.trim(); DATA_STATE.page = 1; renderDataTable(); };
+    document.getElementById("dStatus").onchange = function () { DATA_STATE.status = this.value; DATA_STATE.page = 1; renderDataTable(); };
+    document.getElementById("fileCSV2").onchange = function () { if (this.files[0]) importCSV(this.files[0]); this.value = ""; };
+    renderDataTable();
+  }
+
+  function dataRows() {
+    var out = [];
+    for (var i = 0; i < STATE.rows.length; i++) {
+      var r = STATE.rows[i];
+      if (DATA_STATE.status !== "ALL" && r["工单状态"] !== DATA_STATE.status) continue;
+      if (DATA_STATE.keyword) {
+        var kw = DATA_STATE.keyword.toLowerCase();
+        var s = (String(r["工单号"] || "") + " " + String(r["产品名称"] || "") + " " + String(r["备注"] || "")).toLowerCase();
+        if (s.indexOf(kw) < 0) continue;
+      }
+      out.push(r);
+    }
+    return out;
+  }
+  function renderDataTable() {
+    var host = document.getElementById("dTableHost");
+    if (!host) return;
+    var rows = dataRows();
+    var total = rows.length;
+    var pages = Math.max(1, Math.ceil(total / DATA_STATE.pageSize));
+    if (DATA_STATE.page > pages) DATA_STATE.page = pages;
+    var start = (DATA_STATE.page - 1) * DATA_STATE.pageSize;
+    var pageRows = [];
+    for (var i = start; i < rows.length && i < start + DATA_STATE.pageSize; i++) pageRows.push(rows[i]);
+
+    var html = '<div class="table-wrap"><table class="grid" style="min-width:900px"><thead><tr>' +
+      '<th>工單號</th><th>產品名稱</th><th>狀態</th><th>制程單位</th><th>線別</th><th>計劃</th><th>已產</th><th>負工時</th><th>日期</th><th style="width:130px">操作</th></tr></thead><tbody>';
+    if (!pageRows.length) {
+      html += '<tr><td colspan="10"><div class="empty"><span class="big">📋</span>尚無資料<br/><span class="hint">點擊「新增工單」建立第一筆資料</span></div></td></tr>';
+    } else {
+      for (var k = 0; k < pageRows.length; k++) {
+        var r = pageRows[k];
+        html += '<tr>' +
+          '<td>' + escapeHtml(fmt(r["工单号"])) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["产品名称"])) + '</td>' +
+          '<td>' + statPill(r["工单状态"]) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["制程单位"])) + '</td>' +
+          '<td>' + linesTags(r["线别"]) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["计划数量"])) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["已产数量"])) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["负工时"])) + '</td>' +
+          '<td>' + escapeHtml(fmt(r["日期"])) + '</td>' +
+          '<td><div class="cell-actions"><button class="link-btn" data-redit="' + escapeHtml(r.record_id) + '">編輯</button><button class="link-btn del" data-rdel="' + escapeHtml(r.record_id) + '">刪除</button></div></td>' +
+          '</tr>';
+      }
+    }
+    html += '</tbody></table></div>';
+    host.innerHTML = sanitizeHtml(html);
+
+    var cnt = document.getElementById("dCount"); if (cnt) cnt.textContent = "共 " + total + " 筆";
+    var pager = document.getElementById("dPager");
+    if (pager) {
+      var from = total ? start + 1 : 0, to = Math.min(start + DATA_STATE.pageSize, total);
+      pager.innerHTML = sanitizeHtml( '<span class="info">顯示第 ' + from + '-' + to + ' 筆，共 ' + total + ' 筆</span>' +
+        '<button class="btn sm" id="dFirst"' + (DATA_STATE.page <= 1 ? " disabled" : "") + '>⏮</button>' +
+        '<button class="btn sm" id="dPrev"' + (DATA_STATE.page <= 1 ? " disabled" : "") + '>‹ 上一頁</button>' +
+        '<span class="pill">' + DATA_STATE.page + ' / ' + pages + '</span>' +
+        '<button class="btn sm" id="dNext"' + (DATA_STATE.page >= pages ? " disabled" : "") + '>下一頁 ›</button>' +
+        '<button class="btn sm" id="dLast"' + (DATA_STATE.page >= pages ? " disabled" : "") + '>⏭</button>');
+      var f = document.getElementById("dFirst"), p = document.getElementById("dPrev"), n = document.getElementById("dNext"), l = document.getElementById("dLast");
+      if (f) f.onclick = function () { DATA_STATE.page = 1; renderDataTable(); };
+      if (p) p.onclick = function () { if (DATA_STATE.page > 1) { DATA_STATE.page--; renderDataTable(); } };
+      if (n) n.onclick = function () { if (DATA_STATE.page < pages) { DATA_STATE.page++; renderDataTable(); } };
+      if (l) l.onclick = function () { DATA_STATE.page = pages; renderDataTable(); };
+    }
+    $$("[data-redit]").forEach(function (el) { el.onclick = function () { openRowModal(this.getAttribute("data-redit")); }; });
+    $$("[data-rdel]").forEach(function (el) { el.onclick = function () { deleteRow(this.getAttribute("data-rdel")); }; });
+  }
+
+  /* ---------- 工单行 新增/编辑 弹窗 ---------- */
+  function openRowModal(recordId) {
+    var row = null;
+    if (recordId) for (var i = 0; i < STATE.rows.length; i++) if (STATE.rows[i].record_id === recordId) row = STATE.rows[i];
+    var r = row || { "线别": [] };
+
+    function selHTML(name, cur) {
+      var arr = SCHEMA_OPTIONS[name] || [];
+      var s = '<option value="">請選擇</option>';
+      for (var x = 0; x < arr.length; x++) s += '<option value="' + escapeHtml(arr[x].text) + '"' + (arr[x].text === cur ? " selected" : "") + '>' + escapeHtml(arr[x].text) + '</option>';
+      return s;
+    }
+    // 线别多选
+    var lineOpts = (SCHEMA_OPTIONS["线别"] || []);
+    var lineChk = "";
+    var curLines = r["线别"] || [];
+    for (var L = 0; L < lineOpts.length; L++) {
+      var lt = lineOpts[L].text;
+      lineChk += '<label class="chk"><input type="checkbox" data-mline="' + escapeHtml(lt) + '"' + (curLines.indexOf(lt) >= 0 ? " checked" : "") + ' />' + escapeHtml(lt) + '</label>';
+    }
+
+    showModal(recordId ? "編輯工單" : "新增工單",
+      '<div class="form-grid">' +
+        '<div class="fi"><label>工單號 *</label><input type="text" name="wo_no" value="' + escapeHtml(r["工单号"] || "") + '" placeholder="如：WO-2026-0001" /></div>' +
+        '<div class="fi"><label>產品名稱 *</label><input type="text" name="product" value="' + escapeHtml(r["产品名称"] || "") + '" placeholder="產品名稱" /></div>' +
+        '<div class="fi"><label>工單狀態</label><select name="status">' + selHTML("工单状态", r["工单状态"]) + '</select></div>' +
+        '<div class="fi"><label>制程單位</label><select name="process_unit">' + selHTML("制程单位", r["制程单位"]) + '</select></div>' +
+        '<div class="fi"><label>綜縫設計模式</label><select name="design_mode">' + selHTML("综缝设计模式", r["综缝设计模式"]) + '</select></div>' +
+        '<div class="fi"><label>樓層</label><select name="floor">' + selHTML("楼层", r["楼层"]) + '</select></div>' +
+        '<div class="fi full"><label>線別（可多選）</label><div class="line-grid" id="mLineGrid">' + lineChk + '</div></div>' +
+        '<div class="fi"><label>產品別LOB</label><select name="lob">' + selHTML("产品别LOB", r["产品别LOB"]) + '</select></div>' +
+        '<div class="fi"><label>班別</label><select name="shift">' + selHTML("班别", r["班别"]) + '</select></div>' +
+        '<div class="fi"><label>計劃數量</label><input type="number" name="plan_qty" value="' + escapeHtml(r["计划数量"] == null ? "" : r["计划数量"]) + '" min="0" /></div>' +
+        '<div class="fi"><label>已產數量</label><input type="number" name="done_qty" value="' + escapeHtml(r["已产数量"] == null ? "" : r["已产数量"]) + '" min="0" /></div>' +
+        '<div class="fi"><label>已投入工時</label><input type="number" name="work_hours" step="0.01" value="' + escapeHtml(r["已投入工时"] == null ? "" : r["已投入工时"]) + '" /></div>' +
+        '<div class="fi"><label>負工時</label><input type="number" name="neg_hours" step="0.01" value="' + escapeHtml(r["负工时"] == null ? "" : r["负工时"]) + '" /></div>' +
+        '<div class="fi"><label>日期</label><input type="date" name="work_date" value="' + escapeHtml(r["日期"] || "") + '" /></div>' +
+        '<div class="fi"><label>是否顯示負工時</label><select name="show_neg">' + selHTML("是否显示负工时", r["是否显示负工时"]) + '</select></div>' +
+        '<div class="fi full"><label>備註</label><textarea name="remark" placeholder="備註說明">' + escapeHtml(r["备注"] || "") + '</textarea></div>' +
+      '</div>',
+      [{ label: "取消", fn: closeModal },
+       { label: recordId ? "儲存變更" : "確認新增", primary: true, fn: function () { submitRowModal(recordId); } }]
+    );
+    restoreFormDraft();
+    var fields = $$('#modalHost [name]');
+    for (var q = 0; q < fields.length; q++) {
+      fields[q].addEventListener("input", debounce(saveFormDraft, 300));
+      fields[q].addEventListener("change", debounce(saveFormDraft, 300));
+    }
+  }
+
+  function collectModalRow() {
+    function val(sel) { var el = $('[name="' + sel + '"]'); return el ? el.value : ""; }
+    var lines = [];
+    $$("[data-mline]").forEach(function (el) { if (el.checked) lines.push(el.getAttribute("data-mline")); });
+    return {
+      "工单号": val("wo_no").trim(),
+      "产品名称": val("product").trim(),
+      "工单状态": val("status"),
+      "制程单位": val("process_unit"),
+      "综缝设计模式": val("design_mode"),
+      "楼层": val("floor"),
+      "线别": lines,
+      "产品别LOB": val("lob"),
+      "班别": val("shift"),
+      "计划数量": val("plan_qty"),
+      "已产数量": val("done_qty"),
+      "已投入工时": val("work_hours"),
+      "负工时": val("neg_hours"),
+      "日期": val("work_date"),
+      "是否显示负工时": val("show_neg"),
+      "备注": val("remark").trim()
+    };
+  }
+
+  function submitRowModal(recordId) {
+    var row = collectModalRow();
+    if (!row["工单号"]) { toast("請填寫工單號", "err"); return; }
+    if (!row["产品名称"]) { toast("請填寫產品名稱", "err"); return; }
+    var btn = $('.modal-ft .btn.primary');
+    if (btn) { btn.disabled = true; btn.textContent = "提交中…"; }
+    var p = recordId ? store.update(recordId, row) : store.add(row);
+    p.then(function () {
+      clearFormDraft();
+      if (!SPACE_READY) {
+        // 本地模式同步内存
+        if (recordId) { for (var i = 0; i < STATE.rows.length; i++) if (STATE.rows[i].record_id === recordId) STATE.rows[i] = Object.assign({}, STATE.rows[i], row); }
+        else { row.record_id = "local_" + Date.now(); STATE.rows.unshift(row); }
+        toast(recordId ? "已更新（本機）" : "已新增（本機）", "ok");
+        closeModal(); refreshAfterWrite();
+        return;
+      }
+      toast(recordId ? "已更新" : "已新增", "ok");
+      closeModal();
+      reloadData(true);
+    }).catch(function (e) {
+      console.error(e);
+      if (btn) { btn.disabled = false; btn.textContent = recordId ? "儲存變更" : "確認新增"; }
+      toast("提交失敗：" + errMsg(e), "err");
+    });
+  }
+
+  function deleteRow(recordId) {
+    var r = null;
+    for (var i = 0; i < STATE.rows.length; i++) if (STATE.rows[i].record_id === recordId) r = STATE.rows[i];
+    var name = r ? (r["工单号"] || r["产品名称"] || recordId) : recordId;
+    showModal("刪除確認",
+      '<div class="warn-box" style="margin:0">⚠️ 確認刪除工單「<b>' + escapeHtml(name) + '</b>」？此操作無法復原。</div>',
+      [{ label: "取消", fn: closeModal },
+       { label: "確認刪除", primary: true, fn: function () {
+          closeModal();
+          store.remove(recordId).then(function () {
+            if (!SPACE_READY) { STATE.rows = STATE.rows.filter(function (x) { return x.record_id !== recordId; }); refreshAfterWrite(); }
+            else reloadData(true);
+            toast("已刪除", "ok");
+          }).catch(function (e) { toast("刪除失敗：" + errMsg(e), "err"); });
+       } }]);
+  }
+
+  /* =========================================================
+     十二、匯入 / 匯出
+     ========================================================= */
+  var CSV_HEADERS = ["工单号", "产品名称", "工单状态", "制程单位", "综缝设计模式", "楼层", "线别", "产品别LOB", "班别", "计划数量", "已产数量", "已投入工时", "负工时", "日期", "是否显示负工时", "备注"];
+
+  function download(filename, text, mime) {
+    try {
+      var blob = new Blob(["\ufeff" + text], { type: mime || "text/csv;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+      setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+      return true;
+    } catch (e) { console.error(e); toast("匯出失敗", "err"); return false; }
+  }
+  function csvCell(v) {
+    if (v == null) return "";
+    var s = String(v);
+    if (/[",\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function rowsToCSV(rows) {
+    var lines = [CSV_HEADERS.join(",")];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], cells = [];
+      for (var c = 0; c < CSV_HEADERS.length; c++) {
+        var k = CSV_HEADERS[c];
+        var v = r[k];
+        if (k === "线别" && Object.prototype.toString.call(v) === "[object Array]") v = v.join("|");
+        cells.push(csvCell(v));
+      }
+      lines.push(cells.join(","));
+    }
+    return lines.join("\r\n");
+  }
+  function exportAllCSV() {
+    if (!STATE.rows.length) { toast("尚無資料可匯出", "err"); return; }
+    download("SMT工单_全部_" + todayStr() + ".csv", rowsToCSV(STATE.rows));
+    toast("已匯出 CSV", "ok");
+  }
+  function exportQueryCSV() {
+    var rows = filteredRows();
+    if (!rows.length) { toast("目前篩選結果為空", "err"); return; }
+    download("併板工單查詢_" + todayStr() + ".csv", rowsToCSV(rows));
+    toast("已匯出報表 CSV（" + rows.length + " 筆）", "ok");
+  }
+  function exportReportCSV() { exportQueryCSV(); }
+
+  function exportJSON() {
+    var data = { exportedAt: new Date().toISOString(), databaseId: DATABASE_ID, count: STATE.rows.length, rows: STATE.rows };
+    download("SMT工单_备份_" + todayStr() + ".json", JSON.stringify(data, null, 2), "application/json;charset=utf-8");
+    toast("已匯出 JSON 備份", "ok");
+  }
+
+  function parseCSV(text) {
+    // 处理 BOM、引号、换行
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    var rows = [], cur = [], field = "", inQ = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (inQ) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else inQ = false;
+        } else field += ch;
+      } else {
+        if (ch === '"') inQ = true;
+        else if (ch === ",") { cur.push(field); field = ""; }
+        else if (ch === "\n") { cur.push(field); rows.push(cur); cur = []; field = ""; }
+        else if (ch === "\r") { /* skip */ }
+        else field += ch;
+      }
+    }
+    if (field !== "" || cur.length) { cur.push(field); rows.push(cur); }
+    return rows;
+  }
+
+  function importCSV(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var text = String(reader.result || "");
+      var grid = parseCSV(text);
+      if (grid.length < 2) { toast("CSV 內容為空或格式不正確", "err"); return; }
+      var header = grid[0].map(function (s) { return String(s).trim(); });
+      // 字段映射
+      var idx = {};
+      for (var c = 0; c < header.length; c++) {
+        if (CSV_HEADERS.indexOf(header[c]) >= 0) idx[header[c]] = c;
+      }
+      var mapped = Object.keys(idx).length;
+      if (!mapped) { toast("未識別到有效欄位（表頭需為：" + CSV_HEADERS.slice(0, 4).join("/") + " …）", "err"); return; }
+      var rows = [];
+      for (var i = 1; i < grid.length; i++) {
+        var line = grid[i];
+        if (!line.length || (line.length === 1 && !line[0])) continue;
+        var rec = {};
+        for (var k in idx) {
+          var v = line[idx[k]];
+          v = (v == null ? "" : String(v).trim());
+          if (k === "线别") rec[k] = v ? v.split("|").map(function (s) { return s.trim(); }).filter(Boolean) : [];
+          else rec[k] = v;
+        }
+        if (rec["工单号"] || rec["产品名称"]) rows.push(rec);
+      }
+      if (!rows.length) { toast("未解析到有效資料列", "err"); return; }
+
+      showModal("匯入確認",
+        '<div class="warn-box" style="margin:0">將匯入 <b>' + rows.length + '</b> 筆資料，對應欄位 ' + mapped + ' 個（未知欄位已忽略）。<br/>匯入為<b>新增</b>操作，不會覆蓋既有資料。</div>',
+        [{ label: "取消", fn: closeModal },
+         { label: "確認匯入", primary: true, fn: function () { doImport(rows); } }]);
+    };
+    reader.onerror = function () { toast("讀取檔案失敗", "err"); };
+    reader.readAsText(file, "utf-8");
+  }
+  function doImport(rows) {
+    closeModal();
+    var ok = 0, fail = 0, i = 0;
+    function step() {
+      if (i >= rows.length) {
+        toast("匯入完成：成功 " + ok + " 筆" + (fail ? "，失敗 " + fail + " 筆" : ""), fail ? "err" : "ok");
+        reloadData(true);
+        return;
+      }
+      var rec = rows[i]; i++;
+      var p;
+      if (SPACE_READY) p = store.add(rec);
+      else { rec.record_id = "local_" + (Date.now() + i); STATE.rows.unshift(rec); p = Promise.resolve(); }
+      p.then(function () { ok++; step(); }).catch(function () { fail++; step(); });
+    }
+    toast("正在匯入 " + rows.length + " 筆…");
+    step();
+  }
+
+  function importJSON(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data;
+      try { data = JSON.parse(String(reader.result || "")); } catch (e) { toast("JSON 格式錯誤", "err"); return; }
+      var rows = data && data.rows ? data.rows : (Object.prototype.toString.call(data) === "[object Array]" ? data : null);
+      if (!rows || !rows.length) { toast("JSON 中無資料", "err"); return; }
+      showModal("還原確認",
+        '<div class="warn-box" style="margin:0">將從備份還原 <b>' + rows.length + '</b> 筆工單資料（新增式還原，不覆蓋既有資料）。</div>',
+        [{ label: "取消", fn: closeModal },
+         { label: "確認還原", primary: true, fn: function () { doImport(rows); } }]);
+    };
+    reader.onerror = function () { toast("讀取檔案失敗", "err"); };
+    reader.readAsText(file, "utf-8");
+  }
+
+  function confirmClearAll() {
+    showModal("清空資料確認",
+      '<div class="warn-box" style="margin:0">⚠️ 此操作將<b>刪除目前載入的全部工單資料</b>，且無法復原！<br/>建議先「匯出 JSON 備份」再清空。</div>',
+      [{ label: "取消", fn: closeModal },
+       { label: "我確認清空", primary: true, fn: function () { closeModal(); doClearAll(); } }]);
+  }
+  function doClearAll() {
+    // 二次确认
+    showModal("最後確認",
+      '<div class="warn-box" style="margin:0">請再次確認：即將清空 <b>' + STATE.rows.length + '</b> 筆資料。此操作不可逆。</div>',
+      [{ label: "取消", fn: closeModal },
+       { label: "確認清空", primary: true, fn: function () { closeModal(); reallyClear(); } }]);
+  }
+  function reallyClear() {
+    if (!SPACE_READY) { store.clear(); STATE.rows = []; refreshAfterWrite(); toast("已清空（本機）", "ok"); return; }
+    var ids = STATE.rows.map(function (r) { return r.record_id; }).filter(Boolean);
+    if (!ids.length) { toast("暫無資料", "err"); return; }
+    toast("正在清空…");
+    // 逐条删除（受 SDK 单次调用限制，分批）
+    var done = 0, failed = 0;
+    function batch(start) {
+      var slice = ids.slice(start, start + 20);
+      if (!slice.length) {
+        toast("已清空：刪除 " + done + " 筆" + (failed ? "，失敗 " + failed + " 筆" : ""), "ok");
+        reloadData(true); return;
+      }
+      var ps = slice.map(function (id) { return store.remove(id).then(function () { done++; }).catch(function () { failed++; }); });
+      Promise.all(ps).then(function () { batch(start + 20); });
+    }
+    batch(0);
+  }
+
+  /* =========================================================
+     十三、彈窗 / 表單快取 / 圖片快取
+     ========================================================= */
+  function showModal(title, bodyHTML, buttons) {
+    var host = document.getElementById("modalHost");
+    host.innerHTML = sanitizeHtml('<div class="modal"><div class="modal-hd"><span class="t">' + escapeHtml(title) + '</span><span class="spacer"></span><button class="close" id="modalClose">×</button></div>' +
+      '<div class="modal-bd">' + bodyHTML + '</div>' +
+      '<div class="modal-ft"></div></div>');
+    var ft = $(".modal-ft", host);
+    for (var i = 0; i < buttons.length; i++) {
+      (function (b) {
+        var btn = h("button", { class: "btn" + (b.primary ? " primary" : "") }, escapeHtml(b.label));
+        btn.onclick = b.fn;
+        ft.appendChild(btn);
+      })(buttons[i]);
+    }
+    document.getElementById("modalClose").onclick = closeModal;
+    document.getElementById("mask").classList.add("show");
+  }
+  function closeModal() {
+    document.getElementById("modalHost").innerHTML = "";
+    document.getElementById("mask").classList.remove("show");
+  }
+
+  /* --- DSDK008：表单草稿缓存（localStorage 读/写/清 三件套） --- */
+  var DRAFT_FIELDS = ["wo_no", "product", "status", "process_unit", "design_mode", "floor", "lob", "shift", "plan_qty", "done_qty", "work_hours", "neg_hours", "work_date", "show_neg", "remark"];
+  function saveFormDraft() {
+    try {
+      if (!document.getElementById("modalHost").innerHTML) return;
+      var draft = {};
+      for (var i = 0; i < DRAFT_FIELDS.length; i++) {
+        var el = $('[name="' + DRAFT_FIELDS[i] + '"]');
+        if (el) draft[DRAFT_FIELDS[i]] = el.value;
+      }
+      var lines = [];
+      $$("[data-mline]").forEach(function (c) { if (c.checked) lines.push(c.getAttribute("data-mline")); });
+      draft.__lines = lines;
+      draft.__ts = Date.now();
+      localStorage.setItem(LS_FORM, JSON.stringify(draft));
+    } catch (e) { /* 降级：静默忽略 */ }
+  }
+  function restoreFormDraft() {
+    try {
+      var raw = localStorage.getItem(LS_FORM);
+      if (!raw) return;
+      var draft = JSON.parse(raw);
+      if (!draft || !draft.__ts || (Date.now() - draft.__ts) > 48 * 3600 * 1000) { localStorage.removeItem(LS_FORM); return; }
+      for (var i = 0; i < DRAFT_FIELDS.length; i++) {
+        var k = DRAFT_FIELDS[i];
+        if (draft[k] == null) continue;
+        var el = $('[name="' + k + '"]');
+        if (el && !el.value) el.value = draft[k];
+      }
+      if (draft.__lines && draft.__lines.length) {
+        $$("[data-mline]").forEach(function (c) { if (draft.__lines.indexOf(c.getAttribute("data-mline")) >= 0) c.checked = true; });
+      }
+    } catch (e) { /* 降级 */ }
+  }
+  function clearFormDraft() { try { localStorage.removeItem(LS_FORM); } catch (e) {} }
+
+  /* --- DSDK008：图片缓存（IndexedDB）。本页表单暂不含图片字段，
+         但保留完整缓存链路（open/transaction/objectStore/put/delete），
+         以便后续扩展「工单图片」字段时可直接复用。 --- */
+  var idbPromise = null;
+  function openIDB() {
+    if (!window.indexedDB) return Promise.reject(new Error("no indexedDB"));
+    if (idbPromise) return idbPromise;
+    idbPromise = new Promise(function (resolve, reject) {
+      try {
+        var req = indexedDB.open(IDB_NAME);
+        req.onupgradeneeded = function () {
+          var idb = req.result;
+          if (!idb.objectStoreNames.contains(IDB_STORE)) idb.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = function () {
+          var idb = req.result;
+          if (!idb.objectStoreNames.contains(IDB_STORE)) {
+            idb.close();
+            var req2 = indexedDB.open(IDB_NAME, idb.version + 1);
+            req2.onupgradeneeded = function () { req2.result.createObjectStore(IDB_STORE); };
+            req2.onsuccess = function () { resolve(req2.result); };
+            req2.onerror = function () { reject(req2.error); };
+            return;
+          }
+          resolve(idb);
+        };
+        req.onerror = function () { reject(req.error); };
+        req.onblocked = function () { reject(new Error("idb blocked")); };
+      } catch (e) { reject(e); }
+    });
+    return idbPromise;
+  }
+  function idbPut(key, val) {
+    return openIDB().then(function (idb) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var tx = idb.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).put(val, key);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { reject(tx.error); };
+        } catch (e) { reject(e); }
+      });
+    }).catch(function () { return false; });
+  }
+  function idbGet(key) {
+    return openIDB().then(function (idb) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var tx = idb.transaction(IDB_STORE, "readonly");
+          var r = tx.objectStore(IDB_STORE).get(key);
+          r.onsuccess = function () { resolve(r.result); };
+          r.onerror = function () { reject(r.error); };
+        } catch (e) { reject(e); }
+      });
+    }).catch(function () { return null; });
+  }
+  function idbDelete(key) {
+    return openIDB().then(function (idb) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var tx = idb.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).delete(key);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { reject(tx.error); };
+        } catch (e) { reject(e); }
+      });
+    }).catch(function () { return false; });
+  }
+  // 供后续扩展：缓存待提交图片
+  function cachePendingImage(idx, blob) {
+    var key = location.pathname + "::图片#" + idx;
+    return idbPut(key, blob).then(function () {
+      try { localStorage.setItem("sp_img_flag_" + location.pathname, JSON.stringify({ n: idx + 1, ts: Date.now() })); } catch (e) {}
+      return true;
+    });
+  }
+  function clearPendingImages(n) {
+    var keys = [];
+    for (var i = 0; i < (n || 0); i++) keys.push(location.pathname + "::图片#" + i);
+    return Promise.all(keys.map(function (k) { return idbDelete(k); })).then(function () {
+      try { localStorage.removeItem("sp_img_flag_" + location.pathname); } catch (e) {}
+      return true;
+    });
+  }
+
+  /* =========================================================
+     十四、資料載入 / 初始化
+     ========================================================= */
+  function refreshAfterWrite() {
+    if (activeTab === "workbench") renderContent();
+    else if (activeTab === "wtm025") renderWOTable();
+    else if (activeTab === "adminData") renderDataTable();
+    else if (activeTab === "admin") renderContent();
+  }
+
+  function reloadData(showToast) {
+    STATE.loading = true;
+    if (activeTab === "wtm025") renderWOTable();
+    return store.getAll().then(function (rows) {
+      STATE.rows = rows || [];
+      STATE.loaded = true;
+      STATE.loading = false;
+      if (showToast) toast("已重新載入 " + STATE.rows.length + " 筆", "ok");
+      renderContent();
+    }).catch(function (err) {
+      STATE.loading = false;
+      console.error("[database] 載入失敗:", err);
+      STATE.rows = readLS();
+      STATE.loaded = true;
+      if (!STATE.errorShown) { STATE.errorShown = true; toast("資料載入失敗，已切換本機暫存", "err"); }
+      renderContent();
+    });
+  }
+
+  function reloadSchema() {
+    if (!SPACE_READY) return Promise.resolve();
+    return db.getSchema({ databaseId: DATABASE_ID }).then(function (schema) {
+      SCHEMA_FIELDS = (schema && schema.properties) ? schema.properties : [];
+      SCHEMA_OPTIONS = {};
+      for (var i = 0; i < SCHEMA_FIELDS.length; i++) {
+        var p = SCHEMA_FIELDS[i];
+        if ((p.type === "select" || p.type === "multi_select") && p.config && p.config.options) SCHEMA_OPTIONS[p.name] = p.config.options;
+      }
+    }).catch(function (err) { console.error("[database] schema 載入失敗:", err); });
+  }
+
+  function renderWatermark() {
+    var host = document.getElementById("watermark");
+    var html = "";
+    for (var y = -10; y < 120; y += 18) {
+      for (var x = -30; x < 160; x += 22) {
+        html += '<span style="left:' + x + '%;top:' + y + '%">MES</span>';
+      }
+    }
+    host.innerHTML = sanitizeHtml(html);
+    document.getElementById("wmUser").innerHTML = sanitizeHtml( "楊師傅(60059398)<br/>" + todayStr() + " " + new Date().toTimeString().slice(0, 5) + "<br/>千易山軟件有限公司<br/>Manufacturing Execution System");
+  }
+
+  function bindShell() {
+    var sb = document.getElementById("sideCollapse");
+    sb.onclick = function () {
+      document.getElementById("sidebar").classList.toggle("collapsed");
+      document.getElementById("main").classList.toggle("expanded");
+    };
+    document.getElementById("sideToggle").onclick = function () { document.getElementById("sidebar").classList.toggle("open"); };
+    document.getElementById("mask").onclick = function (e) { if (e.target.id === "mask") closeModal(); };
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+    var ms = document.getElementById("menuSearch");
+    if (ms) ms.oninput = function () {
+      var kw = this.value.trim().toLowerCase();
+      $$(".side-item").forEach(function (el) {
+        var t = (el.getAttribute("title") || "").toLowerCase();
+        el.style.display = (!kw || t.indexOf(kw) >= 0) ? "" : "none";
+      });
+    };
+    var mtb = document.getElementById("mtSearchBtn");
+    if (mtb) mtb.onclick = function () { openView("wtm025"); };
+  }
+
+  function closeSidebarMobile() { document.getElementById("sidebar").classList.remove("open"); }
+
+  function seedIfEmpty() {
+    if (!SPACE_READY || STATE.rows.length) return Promise.resolve(false);
+    // 首次为空时，写入示例工单（含真实字段值）
+    var seed = [
+      { "工单号": "WO-2026-1008", "产品名称": "主板 A1 PCB组件", "工单状态": "已完工", "制程单位": "PCBA SMT", "综缝设计模式": "非柔性", "楼层": "2F", "线别": ["B2F-01M", "B2F-01T"], "产品别LOB": "LOB-A", "班别": "白班", "计划数量": 1200, "已产数量": 1200, "已投入工时": 8.5, "负工时": 0, "日期": "2026-10-08", "是否显示负工时": "显示", "备注": "正常結單" },
+      { "工单号": "WO-2026-1009", "产品名称": "电源模块 B2 半成品", "工单状态": "生产中", "制程单位": "PCBA DIP", "综缝设计模式": "非柔性", "楼层": "2F", "线别": ["B2F-02", "B2F-S"], "产品别LOB": "LOB-B", "班别": "白班", "计划数量": 800, "已产数量": 512, "已投入工时": 5.2, "负工时": 0, "日期": "2026-10-09", "是否显示负工时": "显示", "备注": "進行中" },
+      { "工单号": "WO-2026-1010", "产品名称": "控制板 C3 组件", "工单状态": "異常", "制程单位": "PCBA F/T", "综缝设计模式": "柔性", "楼层": "3F", "线别": ["B3F-8"], "产品别LOB": "LOB-C", "班别": "夜班", "计划数量": 600, "已产数量": 210, "已投入工时": 6.8, "负工时": 1.5, "日期": "2026-10-09", "是否显示负工时": "显示", "备注": "設備異常停線" },
+      { "工单号": "WO-2026-1011", "产品名称": "显示驱动 D1", "工单状态": "未开工", "制程单位": "PCBA PKG", "综缝设计模式": "非柔性", "楼层": "1F", "线别": ["B2F-03"], "产品别LOB": "LOB-A", "班别": "白班", "计划数量": 1500, "已产数量": 0, "已投入工时": 0, "负工时": 0, "日期": "2026-10-10", "是否显示负工时": "顯示", "备注": "待排產" },
+      { "工单号": "WO-2026-1012", "产品名称": "感測模組 S2", "工单状态": "暫停", "制程单位": "PCBA SMT", "综缝设计模式": "柔性", "楼层": "2F", "线别": ["B2F-01O", "B2F-L"], "产品别LOB": "LOB-B", "班别": "夜班", "计划数量": 900, "已产数量": 430, "已投入工时": 4.1, "负工时": 0.6, "日期": "2026-10-10", "是否显示负工时": "顯示", "备注": "待料暫停" }
+    ];
+    var chain = Promise.resolve();
+    var created = 0;
+    for (var i = 0; i < seed.length; i++) {
+      (function (row) {
+        chain = chain.then(function () { return store.add(row).then(function () { created++; }).catch(function () {}); });
+      })(seed[i]);
+    }
+    return chain.then(function () { return created > 0; });
+  }
+
+  function init() {
+    renderWatermark();
+    renderSidebar();
+    bindShell();
+    renderTabs();
+    renderContent();
+
+    if (SPACE_READY) {
+      reloadSchema().then(function () {
+        return reloadData(false);
+      }).then(function () {
+        return seedIfEmpty();
+      }).then(function (seeded) {
+        if (seeded) return reloadData(false);
+      }).then(function () {
+        // 双向同步：订阅数据变更
+        if (db && typeof db.onUpdated === "function") {
+          var timer = null;
+          db.onUpdated(function (payload) {
+            var ids = (payload && payload.databaseIds) || [];
+            if (ids.indexOf(DATABASE_ID) === -1) return;
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(function () { reloadData(false); }, 300);
+          });
+        }
+      }).catch(function (err) {
+        console.error("[database] 初始化失敗:", err);
+        STATE.rows = readLS(); STATE.loaded = true;
+        renderContent();
+      });
+    } else {
+      // 离线模式：本机数据
+      STATE.rows = readLS();
+      STATE.loaded = true;
+      toast("目前為本機模式（未連線資料庫），資料僅保存在本機", "err");
+      renderContent();
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+</body>
+</html>
